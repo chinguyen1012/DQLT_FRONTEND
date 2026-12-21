@@ -6,7 +6,7 @@ import { openGoogleMaps } from '@/lib/maps';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
 import { errorMessage, formatDate } from '@/lib/format';
-import { Household, Member, MilitiaCard, QUAN_HE, managerOf, peopleCount } from '@/lib/types';
+import { Household, Member, MilitiaCard, QUAN_HE, birthYearOf, householdPlace, isBirthYear, managerOf, peopleCount } from '@/lib/types';
 import { Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -14,7 +14,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 
 const emptyMember = {
   hoTen: '',
-  tuoi: '',
+  namSinh: '',
   quanHe: 'Con',
   soDienThoai: '',
 };
@@ -65,7 +65,7 @@ export default function HoDanDetailPage() {
       member
         ? {
             hoTen: member.hoTen,
-            tuoi: String(member.tuoi),
+            namSinh: String(birthYearOf(member) || ''),
             quanHe: member.quanHe,
             soDienThoai: member.soDienThoai || '',
           }
@@ -77,18 +77,18 @@ export default function HoDanDetailPage() {
 
   const saveMember = async (event: FormEvent) => {
     event.preventDefault();
-    const tuoi = Number(memberForm.tuoi);
+    const namSinh = Number(memberForm.namSinh);
     if (!memberForm.hoTen.trim()) {
       setMemberError('Nhập họ tên thành viên');
       return;
     }
-    if (!Number.isInteger(tuoi) || tuoi < 0 || tuoi > 130) {
-      setMemberError('Tuổi phải là số từ 0 đến 130');
+    if (!isBirthYear(namSinh)) {
+      setMemberError('Năm sinh phải từ 1900 đến năm hiện tại');
       return;
     }
     const payload = {
       hoTen: memberForm.hoTen.trim(),
-      tuoi,
+      namSinh,
       quanHe: memberForm.quanHe,
       soDienThoai: memberForm.soDienThoai.trim(),
     };
@@ -140,7 +140,7 @@ export default function HoDanDetailPage() {
     <div>
       <PageHeader
         title={household?.hoTen || 'Hộ dân'}
-        description={household ? `${household.tuoi} tuổi · ${peopleCount(household)} nhân khẩu` : ''}
+        description={household ? `Sinh năm ${birthYearOf(household) || '—'} · ${peopleCount(household)} nhân khẩu` : ''}
         action={
           household ? (
             <div className="flex gap-2">
@@ -156,7 +156,9 @@ export default function HoDanDetailPage() {
 
       {household ? (
         <>
-          <div className="grid gap-3 md:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-3">
+            <Info label="Năm sinh" value={birthYearOf(household) || '—'} />
+            <Info label="Khu phố" value={household.khuPho || '—'} />
             <Info
               label="Địa chỉ"
               value={
@@ -167,7 +169,7 @@ export default function HoDanDetailPage() {
                     openGoogleMaps({
                       lat: household.lat,
                       lng: household.lng,
-                      address: household.diaChi,
+                      address: householdPlace(household),
                     })
                   }
                 >
@@ -223,7 +225,7 @@ export default function HoDanDetailPage() {
                 <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Họ tên</th>
-                    <th className="px-4 py-3 font-semibold">Tuổi</th>
+                    <th className="px-4 py-3 font-semibold">Năm sinh</th>
                     <th className="px-4 py-3 font-semibold">Quan hệ</th>
                     <th className="px-4 py-3 font-semibold">SĐT</th>
                     <th className="px-4 py-3"></th>
@@ -233,7 +235,7 @@ export default function HoDanDetailPage() {
                   {household.members.map((member) => (
                     <tr key={member._id} className="border-t border-zinc-100">
                       <td className="px-4 py-3 font-medium">{member.hoTen}</td>
-                      <td className="px-4 py-3">{member.tuoi}</td>
+                      <td className="px-4 py-3">{birthYearOf(member) || '—'}</td>
                       <td className="px-4 py-3">{member.quanHe}</td>
                       <td className="px-4 py-3">{member.soDienThoai || '—'}</td>
                       <td className="px-4 py-3">
@@ -270,8 +272,8 @@ export default function HoDanDetailPage() {
             <input className={inputClass} value={memberForm.hoTen} onChange={(e) => setMemberForm({ ...memberForm, hoTen: e.target.value })} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Tuổi">
-              <input className={inputClass} inputMode="numeric" value={memberForm.tuoi} onChange={(e) => setMemberForm({ ...memberForm, tuoi: e.target.value })} />
+            <Field label="Năm sinh">
+              <input className={inputClass} inputMode="numeric" placeholder="1990" value={memberForm.namSinh} onChange={(e) => setMemberForm({ ...memberForm, namSinh: e.target.value })} />
             </Field>
             <div>
               <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Quan hệ với chủ hộ</p>

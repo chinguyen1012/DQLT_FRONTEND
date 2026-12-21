@@ -1,20 +1,28 @@
-import { Alert, Button, EmptyState, Field, Modal, PageHeader, inputClass } from '@/components/ui';
-import { useAuth } from '@/contexts/AuthContext';
-import api from '@/lib/api';
-import { errorMessage } from '@/lib/format';
-import { MilitiaCard } from '@/lib/types';
-import { KeyRound, Lock, Pencil, Trash2, Unlock } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/router';
-import { FormEvent, useEffect, useState } from 'react';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  Modal,
+  PageHeader,
+  inputClass,
+} from "@/components/ui";
+import { useAuth } from "@/contexts/AuthContext";
+import api from "@/lib/api";
+import { errorMessage } from "@/lib/format";
+import { MilitiaCard } from "@/lib/types";
+import { KeyRound, Lock, Pencil, Trash2, Unlock } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { FormEvent, useEffect, useState } from "react";
 
 const emptyForm = {
-  name: '',
-  username: '',
-  password: '',
-  phone: '',
-  khuVuc: '',
-  ghiChu: '',
+  name: "",
+  username: "",
+  password: "",
+  phone: "",
+  khuVuc: "",
+  ghiChu: "",
 };
 
 export default function DanQuanPage() {
@@ -22,20 +30,20 @@ export default function DanQuanPage() {
   const router = useRouter();
   const [items, setItems] = useState<MilitiaCard[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<MilitiaCard | null>(null);
   const [passwordFor, setPasswordFor] = useState<MilitiaCard | null>(null);
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState("");
   const [removing, setRemoving] = useState<MilitiaCard | null>(null);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
   const load = () => {
     setLoading(true);
     api
-      .get<MilitiaCard[]>('/users')
+      .get<MilitiaCard[]>("/users")
       .then((res) => setItems(res.data))
       .catch((err) => setError(errorMessage(err)))
       .finally(() => setLoading(false));
@@ -43,8 +51,8 @@ export default function DanQuanPage() {
 
   useEffect(() => {
     if (!user) return;
-    if (user.role !== 'BCH') {
-      router.replace('/');
+    if (user.role !== "BCH") {
+      router.replace("/");
       return;
     }
     load();
@@ -53,7 +61,7 @@ export default function DanQuanPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(emptyForm);
-    setFormError('');
+    setFormError("");
   };
 
   const openEdit = (item: MilitiaCard) => {
@@ -61,19 +69,19 @@ export default function DanQuanPage() {
     setForm({
       name: item.name,
       username: item.username,
-      password: '',
-      phone: item.phone || '',
-      khuVuc: item.khuVuc || '',
-      ghiChu: '',
+      password: "",
+      phone: item.phone || "",
+      khuVuc: item.khuVuc || "",
+      ghiChu: "",
     });
-    setFormError('');
+    setFormError("");
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
     try {
       setSaving(true);
-      setFormError('');
+      setFormError("");
       if (editing) {
         await api.put(`/users/${editing._id}`, {
           name: form.name,
@@ -81,14 +89,14 @@ export default function DanQuanPage() {
           khuVuc: form.khuVuc,
         });
       } else {
-        await api.post('/users', form);
+        await api.post("/users", form);
         setForm(emptyForm);
       }
       setEditing(null);
       setCreateOpen(false);
       load();
     } catch (err) {
-      setFormError(errorMessage(err, 'Không lưu được tài khoản'));
+      setFormError(errorMessage(err, "Không lưu được tài khoản"));
     } finally {
       setSaving(false);
     }
@@ -108,12 +116,12 @@ export default function DanQuanPage() {
     if (!passwordFor) return;
     try {
       setSaving(true);
-      setFormError('');
+      setFormError("");
       await api.put(`/users/${passwordFor._id}/password`, { password });
       setPasswordFor(null);
-      setPassword('');
+      setPassword("");
     } catch (err) {
-      setFormError(errorMessage(err, 'Không đổi được mật khẩu'));
+      setFormError(errorMessage(err, "Không đổi được mật khẩu"));
     } finally {
       setSaving(false);
     }
@@ -123,7 +131,7 @@ export default function DanQuanPage() {
     if (!removing) return;
     try {
       setSaving(true);
-      setFormError('');
+      setFormError("");
       await api.delete(`/users/${removing._id}`);
       setRemoving(null);
       load();
@@ -139,12 +147,24 @@ export default function DanQuanPage() {
       <PageHeader
         title="Dân quân"
         description="Ban Chỉ Huy tạo tài khoản dân quân. Bấm vào tên để xem các hộ người đó đang quản lý."
-        action={<Button onClick={() => { openCreate(); setCreateOpen(true); }}>Thêm dân quân</Button>}
+        action={
+          <Button
+            onClick={() => {
+              openCreate();
+              setCreateOpen(true);
+            }}
+          >
+            Thêm dân quân
+          </Button>
+        }
       />
       {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
       {loading ? <p className="text-sm text-zinc-500">Đang tải...</p> : null}
       {!loading && items.length === 0 ? (
-        <EmptyState title="Chưa có dân quân" description="Tạo tài khoản để bắt đầu giao hộ dân." />
+        <EmptyState
+          title="Chưa có dân quân"
+          description="Tạo tài khoản để bắt đầu giao hộ dân."
+        />
       ) : null}
       {items.length > 0 ? (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
@@ -163,31 +183,62 @@ export default function DanQuanPage() {
               {items.map((item) => (
                 <tr key={item._id} className="border-t border-zinc-100">
                   <td className="px-4 py-3">
-                    <Link href={`/dan-quan/${item._id}`} className="font-semibold text-[#146c3a] hover:underline">
+                    <Link
+                      href={`/dan-quan/${item._id}`}
+                      className="font-semibold text-[#146c3a] hover:underline"
+                    >
                       {item.name}
                     </Link>
                     <p className="text-xs text-zinc-500">@{item.username}</p>
                   </td>
-                  <td className="px-4 py-3">{item.khuVuc || '—'}</td>
-                  <td className="px-4 py-3">{item.phone || '—'}</td>
+                  <td className="px-4 py-3">{item.khuVuc || "—"}</td>
+                  <td className="px-4 py-3">{item.phone || "—"}</td>
                   <td className="px-4 py-3">{item.householdCount}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.active ? 'bg-[#e7f6ec] text-[#146c3a]' : 'bg-red-50 text-red-600'}`}>
-                      {item.active ? 'Đang hoạt động' : 'Đã khóa'}
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.active ? "bg-[#e7f6ec] text-[#146c3a]" : "bg-red-50 text-red-600"}`}
+                    >
+                      {item.active ? "Đang hoạt động" : "Đã khóa"}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-1">
-                      <IconButton label="Sửa" onClick={() => { openEdit(item); setCreateOpen(true); }}>
+                      <IconButton
+                        label="Sửa"
+                        onClick={() => {
+                          openEdit(item);
+                          setCreateOpen(true);
+                        }}
+                      >
                         <Pencil className="h-4 w-4" />
                       </IconButton>
-                      <IconButton label="Đổi mật khẩu" onClick={() => { setPasswordFor(item); setPassword(''); setFormError(''); }}>
+                      <IconButton
+                        label="Đổi mật khẩu"
+                        onClick={() => {
+                          setPasswordFor(item);
+                          setPassword("");
+                          setFormError("");
+                        }}
+                      >
                         <KeyRound className="h-4 w-4" />
                       </IconButton>
-                      <IconButton label={item.active ? 'Khóa' : 'Mở khóa'} onClick={() => toggleLock(item)}>
-                        {item.active ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                      <IconButton
+                        label={item.active ? "Khóa" : "Mở khóa"}
+                        onClick={() => toggleLock(item)}
+                      >
+                        {item.active ? (
+                          <Lock className="h-4 w-4" />
+                        ) : (
+                          <Unlock className="h-4 w-4" />
+                        )}
                       </IconButton>
-                      <IconButton label="Xóa" onClick={() => { setRemoving(item); setFormError(''); }}>
+                      <IconButton
+                        label="Xóa"
+                        onClick={() => {
+                          setRemoving(item);
+                          setFormError("");
+                        }}
+                      >
                         <Trash2 className="h-4 w-4" />
                       </IconButton>
                     </div>
@@ -201,59 +252,123 @@ export default function DanQuanPage() {
 
       <Modal
         open={createOpen}
-        title={editing ? 'Sửa dân quân' : 'Thêm dân quân'}
-        onClose={() => { setCreateOpen(false); setEditing(null); }}
+        title={editing ? "Sửa dân quân" : "Thêm dân quân"}
+        onClose={() => {
+          setCreateOpen(false);
+          setEditing(null);
+        }}
       >
         <form onSubmit={save} className="space-y-3">
           {formError ? <Alert>{formError}</Alert> : null}
           <Field label="Họ tên">
-            <input className={inputClass} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input
+              className={inputClass}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+            />
           </Field>
           {!editing ? (
             <>
               <Field label="Tên đăng nhập">
-                <input className={inputClass} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
+                <input
+                  className={inputClass}
+                  value={form.username}
+                  onChange={(e) =>
+                    setForm({ ...form, username: e.target.value })
+                  }
+                  required
+                />
               </Field>
               <Field label="Mật khẩu">
-                <input type="password" className={inputClass} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+                <input
+                  type="password"
+                  className={inputClass}
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                  required
+                />
               </Field>
             </>
           ) : null}
           <Field label="Số điện thoại">
-            <input className={inputClass} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <input
+              className={inputClass}
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            />
           </Field>
           <Field label="Khu vực phụ trách">
-            <input className={inputClass} value={form.khuVuc} onChange={(e) => setForm({ ...form, khuVuc: e.target.value })} />
+            <input
+              className={inputClass}
+              value={form.khuVuc}
+              onChange={(e) => setForm({ ...form, khuVuc: e.target.value })}
+            />
           </Field>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => { setCreateOpen(false); setEditing(null); }}>Hủy</Button>
-            <Button type="submit" disabled={saving}>{saving ? 'Đang lưu...' : 'Lưu'}</Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCreateOpen(false);
+                setEditing(null);
+              }}
+            >
+              Hủy
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Đang lưu..." : "Lưu"}
+            </Button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={Boolean(passwordFor)} title={`Đổi mật khẩu · ${passwordFor?.name || ''}`} onClose={() => setPasswordFor(null)}>
+      <Modal
+        open={Boolean(passwordFor)}
+        title={`Đổi mật khẩu · ${passwordFor?.name || ""}`}
+        onClose={() => setPasswordFor(null)}
+      >
         <form onSubmit={resetPassword} className="space-y-3">
           {formError ? <Alert>{formError}</Alert> : null}
           <Field label="Mật khẩu mới">
-            <input type="password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input
+              type="password"
+              className={inputClass}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </Field>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setPasswordFor(null)}>Hủy</Button>
-            <Button type="submit" disabled={saving}>Cập nhật</Button>
+            <Button variant="ghost" onClick={() => setPasswordFor(null)}>
+              Hủy
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Cập nhật
+            </Button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={Boolean(removing)} title="Xóa tài khoản dân quân" onClose={() => setRemoving(null)}>
+      <Modal
+        open={Boolean(removing)}
+        title="Xóa tài khoản dân quân"
+        onClose={() => setRemoving(null)}
+      >
         <div className="space-y-3">
           {formError ? <Alert>{formError}</Alert> : null}
           <p className="text-sm text-zinc-600">
-            Xóa tài khoản <b>{removing?.name}</b>. Chỉ xóa được khi người này không còn hộ dân phụ trách.
+            Xóa tài khoản <b>{removing?.name}</b>. Chỉ xóa được khi người này
+            không còn hộ dân phụ trách.
           </p>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setRemoving(null)}>Hủy</Button>
-            <Button variant="danger" onClick={remove} disabled={saving}>Xóa</Button>
+            <Button variant="ghost" onClick={() => setRemoving(null)}>
+              Hủy
+            </Button>
+            <Button variant="danger" onClick={remove} disabled={saving}>
+              Xóa
+            </Button>
           </div>
         </div>
       </Modal>

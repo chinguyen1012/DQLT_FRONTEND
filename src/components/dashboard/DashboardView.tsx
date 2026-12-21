@@ -10,7 +10,7 @@ import {
 import { EmptyState } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { canAnimate, useMotionBudget } from '@/lib/motion-prefs';
-import { Household, MilitiaCard, managerOf, peopleCount } from '@/lib/types';
+import { Household, MilitiaCard, birthYearOf, householdPlace, managerOf, peopleCount } from '@/lib/types';
 import { motion } from 'framer-motion';
 import { GripVertical, Home, Shield, UserRound, Users } from 'lucide-react';
 import Link from 'next/link';
@@ -308,7 +308,7 @@ export default function DashboardView({
                   <div>
                     <p className="font-semibold">{item.hoTen}</p>
                     <p className="text-sm text-zinc-500">
-                      {item.tuoi} tuổi · {item.diaChi} · {item.soDienThoai}
+                      Sinh năm {birthYearOf(item) || '—'} · {householdPlace(item)} · {item.soDienThoai}
                     </p>
                   </div>
                   <div className="text-right text-sm text-zinc-500">

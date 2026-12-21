@@ -5,20 +5,20 @@ import { Alert, Button, Field, inputClass, Modal } from '@/components/ui';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { openGoogleMaps } from '@/lib/maps';
-import { Household, QUAN_HE, managerOf } from '@/lib/types';
+import { Household, QUAN_HE, birthYearOf, isBirthYear, managerOf } from '@/lib/types';
 import { MapPin } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
 type DraftMember = {
   hoTen: string;
-  tuoi: string;
+  namSinh: string;
   quanHe: string;
   soDienThoai: string;
 };
 
 const emptyMember = (): DraftMember => ({
   hoTen: '',
-  tuoi: '',
+  namSinh: '',
   quanHe: 'Con',
   soDienThoai: '',
 });
@@ -39,7 +39,8 @@ export default function HouseholdForm({
   lockManagerId?: string;
 }) {
   const [hoTen, setHoTen] = useState('');
-  const [tuoi, setTuoi] = useState('');
+  const [namSinh, setNamSinh] = useState('');
+  const [khuPho, setKhuPho] = useState('');
   const [diaChi, setDiaChi] = useState('');
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
@@ -56,7 +57,8 @@ export default function HouseholdForm({
     if (!open) return;
     setError('');
     setHoTen(initial?.hoTen || '');
-    setTuoi(initial ? String(initial.tuoi) : '');
+    setNamSinh(initial ? String(birthYearOf(initial) || '') : '');
+    setKhuPho(initial?.khuPho || '');
     setDiaChi(initial?.diaChi || '');
     setLat(initial?.lat ?? null);
     setLng(initial?.lng ?? null);
@@ -77,13 +79,13 @@ export default function HouseholdForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const age = Number(tuoi);
-    if (!hoTen.trim() || !diaChi.trim() || !soDienThoai.trim()) {
-      setError('Nhập đủ tên, địa chỉ và số điện thoại');
+    const year = Number(namSinh);
+    if (!hoTen.trim() || !khuPho.trim() || !diaChi.trim() || !soDienThoai.trim()) {
+      setError('Nhập đủ tên, khu phố, địa chỉ và số điện thoại');
       return;
     }
-    if (!Number.isInteger(age) || age < 0 || age > 130) {
-      setError('Tuổi chủ hộ phải là số từ 0 đến 130');
+    if (!isBirthYear(year)) {
+      setError('Năm sinh chủ hộ phải từ 1900 đến năm hiện tại');
       return;
     }
     if (showManager && !managedBy) {
@@ -93,7 +95,8 @@ export default function HouseholdForm({
 
     const payload: Record<string, unknown> = {
       hoTen: hoTen.trim(),
-      tuoi: age,
+      namSinh: year,
+      khuPho: khuPho.trim(),
       diaChi: diaChi.trim(),
       soDienThoai: soDienThoai.trim(),
       ghiChu: ghiChu.trim(),
@@ -111,16 +114,13 @@ export default function HouseholdForm({
         .filter((member) => member.hoTen.trim())
         .map((member) => ({
           hoTen: member.hoTen.trim(),
-          tuoi: Number(member.tuoi),
+          namSinh: Number(member.namSinh),
           quanHe: member.quanHe,
           soDienThoai: member.soDienThoai.trim(),
         }));
-      const invalid = cleaned.find(
-        (member) =>
-          !Number.isInteger(member.tuoi) || member.tuoi < 0 || member.tuoi > 130,
-      );
+      const invalid = cleaned.find((member) => !isBirthYear(member.namSinh));
       if (invalid) {
-        setError('Tuổi thành viên phải là số từ 0 đến 130');
+        setError('Năm sinh thành viên phải từ 1900 đến năm hiện tại');
         return;
       }
       payload.members = cleaned;
@@ -181,11 +181,25 @@ export default function HouseholdForm({
             <Field label="Tên chủ hộ">
               <input className={inputClass} value={hoTen} onChange={(e) => setHoTen(e.target.value)} />
             </Field>
-            <Field label="Tuổi">
-              <input className={inputClass} inputMode="numeric" value={tuoi} onChange={(e) => setTuoi(e.target.value)} />
+            <Field label="Năm sinh">
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                placeholder="1990"
+                value={namSinh}
+                onChange={(e) => setNamSinh(e.target.value)}
+              />
             </Field>
             <Field label="Số điện thoại">
               <input className={inputClass} value={soDienThoai} onChange={(e) => setSoDienThoai(e.target.value)} />
+            </Field>
+            <Field label="Khu phố">
+              <input
+                className={inputClass}
+                placeholder="Khu phố 1"
+                value={khuPho}
+                onChange={(e) => setKhuPho(e.target.value)}
+              />
             </Field>
           </div>
           <div>
@@ -289,9 +303,9 @@ export default function HouseholdForm({
               ) : (
                 <div className="space-y-2">
                   {members.map((member, index) => (
-                    <div key={index} className="grid gap-2 sm:grid-cols-[1.4fr_80px_150px_1fr_auto]">
+                    <div key={index} className="grid gap-2 sm:grid-cols-[1.4fr_100px_150px_1fr_auto]">
                       <input className={inputClass} placeholder="Họ tên" value={member.hoTen} onChange={(e) => updateMember(index, { hoTen: e.target.value })} />
-                      <input className={inputClass} placeholder="Tuổi" inputMode="numeric" value={member.tuoi} onChange={(e) => updateMember(index, { tuoi: e.target.value })} />
+                      <input className={inputClass} placeholder="Năm sinh" inputMode="numeric" value={member.namSinh} onChange={(e) => updateMember(index, { namSinh: e.target.value })} />
                       <Combobox
                         value={member.quanHe}
                         onChange={(quanHe) => updateMember(index, { quanHe })}

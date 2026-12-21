@@ -17,7 +17,8 @@ export type SessionUser = {
 export type Member = {
   _id: string;
   hoTen: string;
-  tuoi: number;
+  namSinh?: number;
+  tuoi?: number;
   quanHe: string;
   soDienThoai?: string;
 };
@@ -33,7 +34,9 @@ export type Manager = {
 export type Household = {
   _id: string;
   hoTen: string;
-  tuoi: number;
+  namSinh?: number;
+  tuoi?: number;
+  khuPho?: string;
   diaChi: string;
   soDienThoai: string;
   ghiChu?: string;
@@ -85,4 +88,26 @@ export function managerOf(value: Household['managedBy']): Manager | null {
 
 export function peopleCount(household?: { members?: unknown[] | null }) {
   return 1 + (household?.members?.length || 0);
+}
+
+export function currentYear() {
+  return new Date().getFullYear();
+}
+
+export function birthYearOf(person?: { namSinh?: number | null; tuoi?: number | null } | null) {
+  if (!person) return null;
+  if (typeof person.namSinh === 'number') return person.namSinh;
+  if (typeof person.tuoi === 'number') return currentYear() - person.tuoi;
+  return null;
+}
+
+export function isBirthYear(value: number) {
+  return Number.isInteger(value) && value >= 1900 && value <= currentYear();
+}
+
+export function householdPlace(household?: { khuPho?: string | null; diaChi?: string | null } | null) {
+  const khuPho = household?.khuPho?.trim();
+  const diaChi = household?.diaChi?.trim() || '';
+  if (khuPho && diaChi) return `${khuPho} · ${diaChi}`;
+  return khuPho || diaChi;
 }

@@ -3,7 +3,7 @@ import { Button, EmptyState, PageHeader } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
-import { Household, HouseholdList, MilitiaCard, peopleCount } from '@/lib/types';
+import { Household, HouseholdList, MilitiaCard, birthYearOf, householdPlace, peopleCount } from '@/lib/types';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
@@ -94,7 +94,7 @@ export default function DanQuanDetailPage() {
                 <div>
                   <p className="font-semibold">{item.hoTen}</p>
                   <p className="mt-1 text-sm text-zinc-500">
-                    {item.tuoi} tuổi · {item.diaChi}
+                    Sinh năm {birthYearOf(item) || '—'} · {householdPlace(item)}
                   </p>
                 </div>
                 <div className="text-right text-sm text-zinc-500">

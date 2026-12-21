@@ -87,7 +87,7 @@ export default function PaperNoteSend({
               onKeyDown={onKeyDown}
               placeholder="Viết ghi chú cho hộ này…"
               rows={4}
-              className="w-full resize-none bg-transparent text-sm leading-6 text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
+              className="w-full resize-none bg-transparent text-base leading-6 text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
               <p className="text-xs text-zinc-400">Ctrl Enter để gửi</p>

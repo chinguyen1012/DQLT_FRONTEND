@@ -89,7 +89,7 @@ export default function LoginPage() {
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium">Tài khoản</span>
             <input
-              className="w-full rounded-2xl bg-zinc-100 px-4 py-3.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-[#1f7a45]/30 dark:bg-white/5 dark:focus:bg-[#0d1a14]"
+              className="w-full rounded-2xl bg-zinc-100 px-4 py-3.5 text-base outline-none focus:bg-white focus:ring-2 focus:ring-[#1f7a45]/30 dark:bg-white/5 dark:focus:bg-[#0d1a14]"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
@@ -100,7 +100,7 @@ export default function LoginPage() {
             <div className="relative">
               <input
                 type={showPassword ? 'text' : 'password'}
-                className="w-full rounded-2xl bg-zinc-100 px-4 py-3.5 pr-12 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-[#1f7a45]/30 dark:bg-white/5 dark:focus:bg-[#0d1a14]"
+                className="w-full rounded-2xl bg-zinc-100 px-4 py-3.5 pr-12 text-base outline-none focus:bg-white focus:ring-2 focus:ring-[#1f7a45]/30 dark:bg-white/5 dark:focus:bg-[#0d1a14]"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"

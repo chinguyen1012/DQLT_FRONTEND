@@ -156,7 +156,7 @@ export default function LocationPicker({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
-              className="w-full rounded-2xl border border-zinc-200 bg-zinc-50 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#1f7a45] dark:border-white/10 dark:bg-white/5"
+              className="w-full rounded-2xl border border-zinc-200 bg-zinc-50 py-2.5 pl-9 pr-3 text-base outline-none focus:border-[#1f7a45] dark:border-white/10 dark:bg-white/5"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm địa chỉ"

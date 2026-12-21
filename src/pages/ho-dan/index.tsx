@@ -9,6 +9,8 @@ import {
   Household,
   HouseholdList,
   MilitiaCard,
+  birthYearOf,
+  householdPlace,
   managerOf,
   peopleCount,
 } from '@/lib/types';
@@ -109,7 +111,7 @@ export default function HoDanPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             className={`${inputClass} pl-9`}
-            placeholder="Tìm tên, địa chỉ, số điện thoại"
+            placeholder="Tìm tên, khu phố, địa chỉ, số điện thoại"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
           />
@@ -152,11 +154,12 @@ export default function HoDanPage() {
 
       {data && data.items.length > 0 ? (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-          <table className="min-w-[860px] w-full text-left text-sm">
+          <table className="min-w-[980px] w-full text-left text-sm">
             <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Chủ hộ</th>
-                <th className="px-4 py-3 font-semibold">Tuổi</th>
+                <th className="px-4 py-3 font-semibold">Năm sinh</th>
+                <th className="px-4 py-3 font-semibold">Khu phố</th>
                 <th className="px-4 py-3 font-semibold">Địa chỉ</th>
                 <th className="px-4 py-3 font-semibold">SĐT</th>
                 <th className="px-4 py-3 font-semibold">Nhân khẩu</th>
@@ -174,7 +177,8 @@ export default function HoDanPage() {
                         {item.hoTen}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{item.tuoi}</td>
+                    <td className="px-4 py-3">{birthYearOf(item) || '—'}</td>
+                    <td className="px-4 py-3">{item.khuPho || '—'}</td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
@@ -183,7 +187,7 @@ export default function HoDanPage() {
                           openGoogleMaps({
                             lat: item.lat,
                             lng: item.lng,
-                            address: item.diaChi,
+                            address: householdPlace(item),
                           })
                         }
                       >
