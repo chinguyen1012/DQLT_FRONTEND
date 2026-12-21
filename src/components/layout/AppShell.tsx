@@ -1,4 +1,5 @@
 import { CursorSpotlight, PageFade } from '@/components/motion/MotionBits';
+import { InstallAppButton } from '@/components/pwa/PwaSupport';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { roleLabel } from '@/lib/types';
@@ -124,6 +125,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             Hệ thống dân quân quản lý hộ dân
           </p>
           <div className="ml-auto flex items-center gap-2">
+            <InstallAppButton />
             <button
               type="button"
               onClick={toggle}

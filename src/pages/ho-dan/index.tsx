@@ -189,6 +189,9 @@ export default function HoDanPage() {
                       >
                         {item.diaChi}
                       </button>
+                      {item.ghiChu ? (
+                        <p className="mt-1 line-clamp-2 text-xs text-zinc-500">{item.ghiChu}</p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3">{item.soDienThoai}</td>
                     <td className="px-4 py-3">{peopleCount(item)}</td>

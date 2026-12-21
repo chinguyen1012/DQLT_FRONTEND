@@ -256,6 +256,19 @@ export default function HouseholdForm({
               onChange={setGhiChu}
               sent={noteSent}
               onSent={setNoteSent}
+              savedHint={
+                initial
+                  ? 'Ghi chú đã được lưu vào hồ sơ hộ.'
+                  : 'Ghi chú sẽ được lưu cùng hộ khi bấm Lưu hộ dân.'
+              }
+              onCommit={
+                initial
+                  ? async (note) => {
+                      await api.put(`/households/${initial._id}`, { ghiChu: note });
+                      onSaved();
+                    }
+                  : undefined
+              }
             />
           </div>
 

@@ -1,0 +1,26 @@
+{
+  "name": "DQLT — Dân quân quản lý hộ dân",
+  "short_name": "DQLT",
+  "description": "Hệ thống dân quân quản lý hộ dân",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07110c",
+  "theme_color": "#0e1813",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

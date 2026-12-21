@@ -1,23 +1,31 @@
 import { canAnimate, useMotionBudget } from '@/lib/motion-prefs';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Send } from 'lucide-react';
-import { KeyboardEvent, useEffect, useState } from 'react';
+import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 type Phase = 'idle' | 'sheet' | 'fold' | 'fly' | 'sent';
+
+const TRAIL = 'M36 124 C 78 28, 176 18, 268 74';
 
 export default function PaperNoteSend({
   value,
   onChange,
   sent,
   onSent,
+  onCommit,
+  savedHint,
 }: {
   value: string;
   onChange: (value: string) => void;
   sent: boolean;
   onSent: (sent: boolean) => void;
+  onCommit?: (note: string) => Promise<void> | void;
+  savedHint?: string;
 }) {
   const budget = useMotionBudget();
   const [phase, setPhase] = useState<Phase>(sent ? 'sent' : 'idle');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const animate = canAnimate(budget);
 
   useEffect(() => {
@@ -25,20 +33,34 @@ export default function PaperNoteSend({
     setPhase(sent ? 'sent' : 'idle');
   }, [sent, phase]);
 
-  const send = () => {
-    if (!value.trim() || phase === 'sheet' || phase === 'fold' || phase === 'fly') return;
-    if (!animate) {
+  const finish = async () => {
+    try {
+      setSaving(true);
+      setError('');
+      await onCommit?.(value.trim());
       setPhase('sent');
       onSent(true);
+    } catch {
+      setError('Không lưu được ghi chú');
+      setPhase('idle');
+      onSent(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const send = () => {
+    if (!value.trim() || phase === 'sheet' || phase === 'fold' || phase === 'fly' || saving) return;
+    if (!animate) {
+      void finish();
       return;
     }
     setPhase('sheet');
     window.setTimeout(() => setPhase('fold'), 700);
     window.setTimeout(() => setPhase('fly'), 1400);
     window.setTimeout(() => {
-      setPhase('sent');
-      onSent(true);
-    }, 2600);
+      void finish();
+    }, 3000);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -79,6 +101,7 @@ export default function PaperNoteSend({
                 <Send className="h-3.5 w-3.5" />
               </button>
             </div>
+            {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
           </motion.div>
         ) : null}
 
@@ -103,28 +126,7 @@ export default function PaperNoteSend({
           </motion.div>
         ) : null}
 
-        {phase === 'fly' ? (
-          <motion.div key="fly" className="relative h-40">
-            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 320 160" fill="none">
-              <motion.path
-                d="M40 120 C 80 20, 180 20, 250 78"
-                stroke="#93c5fd"
-                strokeWidth="3"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 1.05, ease: 'easeInOut' }}
-              />
-            </svg>
-            <motion.div
-              className="absolute left-6 top-20"
-              initial={{ x: 0, y: 0, rotate: -18, scale: 0.7 }}
-              animate={{ x: 210, y: -36, rotate: 12, scale: 1 }}
-              transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <PaperPlane />
-            </motion.div>
-          </motion.div>
-        ) : null}
+        {phase === 'fly' ? <FlightScene key="fly" /> : null}
 
         {phase === 'sent' ? (
           <motion.div
@@ -134,14 +136,16 @@ export default function PaperNoteSend({
             className="rounded-[22px] border border-zinc-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-white/5"
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="font-semibold">Đã gắn vào hồ sơ hộ</p>
+              <p className="font-semibold">
+                {saving ? 'Đang lưu ghi chú...' : onCommit ? 'Đã lưu ghi chú' : 'Đã gắn ghi chú'}
+              </p>
               <p className="text-xs text-zinc-400">
                 {new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm text-zinc-600 dark:text-zinc-300">{value}</p>
             <p className="mt-2 text-xs text-zinc-400">
-              Ghi chú sẽ được lưu cùng hộ dân khi bấm Lưu hộ dân.
+              {savedHint || 'Ghi chú đã được lưu vào hồ sơ hộ.'}
             </p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button
@@ -173,11 +177,59 @@ export default function PaperNoteSend({
   );
 }
 
-function PaperPlane() {
+function FlightScene() {
+  const pathRef = useRef<SVGPathElement | null>(null);
+  const trailRef = useRef<SVGPathElement | null>(null);
+  const planeRef = useRef<SVGGElement | null>(null);
+
+  useEffect(() => {
+    const path = pathRef.current;
+    const trail = trailRef.current;
+    const plane = planeRef.current;
+    if (!path || !trail || !plane) return;
+
+    const length = path.getTotalLength();
+    trail.style.strokeDasharray = `${length}`;
+    trail.style.strokeDashoffset = `${length}`;
+
+    const started = performance.now();
+    const duration = 1400;
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      const distance = eased * length;
+      const point = path.getPointAtLength(distance);
+      const ahead = path.getPointAtLength(Math.min(length, distance + 1.2));
+      const angle = (Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180) / Math.PI;
+      plane.setAttribute('transform', `translate(${point.x} ${point.y}) rotate(${angle})`);
+      trail.style.strokeDashoffset = `${length * (1 - eased)}`;
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
-    <svg width="54" height="54" viewBox="0 0 54 54" fill="none" aria-hidden>
-      <path d="M4 26 L50 6 L30 48 L24 30 Z" fill="#f8fafc" stroke="#cbd5e1" />
-      <path d="M24 30 L50 6 L30 28 Z" fill="#e2e8f0" />
-    </svg>
+    <motion.div key="fly" className="relative h-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      <svg className="h-full w-full" viewBox="0 0 320 160" fill="none">
+        <path ref={pathRef} d={TRAIL} stroke="transparent" strokeWidth="3" />
+        <path
+          ref={trailRef}
+          d={TRAIL}
+          stroke="#60a5fa"
+          strokeWidth="3.5"
+          strokeLinecap="round"
+        />
+        <g ref={planeRef}>
+          <g transform="translate(-18 -12)">
+            <path d="M2 12 L34 2 L20 22 L16 14 Z" fill="#f8fafc" stroke="#93c5fd" />
+            <path d="M16 14 L34 2 L20 16 Z" fill="#dbeafe" />
+          </g>
+        </g>
+      </svg>
+    </motion.div>
   );
 }

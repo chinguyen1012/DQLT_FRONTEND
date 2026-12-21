@@ -1,4 +1,5 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
+import PaperNoteSend from '@/components/household/PaperNoteSend';
 import { Combobox } from '@/components/ui/Combobox';
 import { Alert, Button, Field, Modal, PageHeader, inputClass } from '@/components/ui';
 import { openGoogleMaps } from '@/lib/maps';
@@ -33,12 +34,16 @@ export default function HoDanDetailPage() {
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
   const [removingHouse, setRemovingHouse] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState('');
+  const [noteSent, setNoteSent] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
     try {
       const res = await api.get<Household>(`/households/${id}`);
       setHousehold(res.data);
+      setNote(res.data.ghiChu || '');
+      setNoteSent(Boolean(res.data.ghiChu));
       setError('');
     } catch (err) {
       setError(errorMessage(err, 'Không tải được hộ dân'));
@@ -189,11 +194,20 @@ export default function HoDanDetailPage() {
             />
             <Info label="Ngày tạo" value={formatDate(household.createdAt) || '—'} />
           </div>
-          {household.ghiChu ? (
-            <p className="mt-3 rounded-2xl bg-white px-4 py-3 text-sm text-zinc-600 ring-1 ring-black/5">
-              {household.ghiChu}
-            </p>
-          ) : null}
+          <div className="mt-4">
+            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Ghi chú</p>
+            <PaperNoteSend
+              value={note}
+              onChange={setNote}
+              sent={noteSent}
+              onSent={setNoteSent}
+              savedHint="Ghi chú đã được lưu vào hồ sơ hộ."
+              onCommit={async (nextNote) => {
+                await api.put(`/households/${household._id}`, { ghiChu: nextNote });
+                await load();
+              }}
+            />
+          </div>
 
           <div className="mt-6 mb-3 flex items-center justify-between">
             <h2 className="font-bold">Thành viên trong hộ</h2>

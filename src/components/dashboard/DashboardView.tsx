@@ -1,8 +1,7 @@
+import OverviewChart from '@/components/dashboard/OverviewChart';
 import {
   AnimatedNumber,
-  BarChart,
   Glass,
-  PaperPlaneSend,
   Skeleton,
   Stagger,
   StaggerItem,
@@ -173,13 +172,6 @@ export default function DashboardView({
     return base;
   }, [data, isBch]);
 
-  const chartItems = [
-    { label: 'Hộ dân', value: data?.hoDan ?? 0 },
-    { label: 'Thành viên', value: data?.thanhVien ?? 0 },
-    { label: 'Nhân khẩu', value: data?.nhanKhau ?? 0 },
-    ...(isBch ? [{ label: 'Dân quân', value: data?.danQuanCount ?? 0 }] : []),
-  ];
-
   const widgets: Record<WidgetId, React.ReactNode> = {
     stats: (
       <WidgetShell
@@ -227,10 +219,16 @@ export default function DashboardView({
         dragging={dragging === 'chart'}
         onGripPointerDown={onGripPointerDown}
       >
-        {loading ? <Skeleton className="h-44" /> : <BarChart items={chartItems} />}
-        <div className="mt-4">
-          <PaperPlaneSend />
-        </div>
+        {loading ? (
+          <Skeleton className="h-56" />
+        ) : (
+          <OverviewChart
+            hoDan={data?.hoDan ?? 0}
+            thanhVien={data?.thanhVien ?? 0}
+            nhanKhau={data?.nhanKhau ?? 0}
+            danQuan={isBch ? data?.danQuan : undefined}
+          />
+        )}
       </WidgetShell>
     ),
     militia: isBch ? (
