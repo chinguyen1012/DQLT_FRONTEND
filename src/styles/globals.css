@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
 }
@@ -15,9 +17,18 @@ body {
   color: #14201a;
 }
 
+.dark body {
+  background: #07110c;
+  color: #e8f3ec;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: #c5d5cb transparent;
+}
+
+.dark * {
+  scrollbar-color: #2a4336 transparent;
 }
 
 button,
@@ -25,4 +36,84 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+@keyframes ripple {
+  from {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(18);
+    opacity: 0;
+  }
+}
+
+@keyframes mesh-shift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2%, 1.5%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mesh-layer {
+  animation: mesh-shift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-layer {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.dark .bg-white,
+.dark .bg-zinc-50,
+.dark .bg-zinc-100 {
+  background-color: rgba(16, 32, 24, 0.78);
+}
+
+.dark .hover\:bg-zinc-50:hover,
+.dark .hover\:bg-zinc-100:hover,
+.dark .hover\:bg-white:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .text-zinc-900,
+.dark .text-zinc-800,
+.dark .text-\[\#122018\] {
+  color: #e8f3ec;
+}
+
+.dark .text-zinc-500,
+.dark .text-zinc-600,
+.dark .text-zinc-700 {
+  color: #a8bdb2;
+}
+
+.dark .border-zinc-100,
+.dark .border-zinc-200,
+.dark .border-zinc-300 {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark .ring-black\/5,
+.dark .ring-zinc-200 {
+  --tw-ring-color: rgba(255, 255, 255, 0.1);
 }
