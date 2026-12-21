@@ -1,0 +1,256 @@
+import HouseholdForm from '@/components/household/HouseholdForm';
+import { Alert, Button, EmptyState, Modal, PageHeader, inputClass } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import api from '@/lib/api';
+import { errorMessage } from '@/lib/format';
+import {
+  Household,
+  HouseholdList,
+  MilitiaCard,
+  managerOf,
+  peopleCount,
+} from '@/lib/types';
+import { Pencil, Search, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+
+export default function HoDanPage() {
+  const { user } = useAuth();
+  const [keyword, setKeyword] = useState('');
+  const [search, setSearch] = useState('');
+  const [managedBy, setManagedBy] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<HouseholdList | null>(null);
+  const [managers, setManagers] = useState<MilitiaCard[]>([]);
+  const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Household | null>(null);
+  const [removing, setRemoving] = useState<Household | null>(null);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await api.get<HouseholdList>('/households', {
+        params: {
+          q: search || undefined,
+          managedBy: user.role === 'BCH' && managedBy ? managedBy : undefined,
+          page,
+          limit: 10,
+        },
+      });
+      setData(res.data);
+      setError('');
+    } catch (err) {
+      setError(errorMessage(err, 'Không tải được danh sách hộ dân'));
+    }
+  }, [user, search, managedBy, page]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    if (user?.role !== 'BCH') return;
+    api.get<MilitiaCard[]>('/users').then((res) => setManagers(res.data)).catch(() => {});
+  }, [user]);
+
+  const onSearch = (event: FormEvent) => {
+    event.preventDefault();
+    setPage(1);
+    setSearch(keyword.trim());
+  };
+
+  const remove = async () => {
+    if (!removing) return;
+    try {
+      setSaving(true);
+      setFormError('');
+      await api.delete(`/households/${removing._id}`);
+      setRemoving(null);
+      load();
+    } catch (err) {
+      setFormError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || 10)));
+  const isBch = user?.role === 'BCH';
+
+  return (
+    <div>
+      <PageHeader
+        title="Hộ dân"
+        description={
+          isBch
+            ? 'Toàn bộ hộ trong đơn vị. Có thể lọc theo dân quân phụ trách.'
+            : 'Những hộ do bạn thêm và đang phụ trách. Bạn có thể thêm, sửa, xóa.'
+        }
+        action={
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setOpen(true);
+            }}
+            disabled={isBch && managers.filter((item) => item.active).length === 0}
+          >
+            Thêm hộ dân
+          </Button>
+        }
+      />
+
+      <form onSubmit={onSearch} className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <input
+            className={`${inputClass} pl-9`}
+            placeholder="Tìm tên, địa chỉ, số điện thoại"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+        </div>
+        {isBch ? (
+          <select
+            className={`${inputClass} sm:max-w-xs`}
+            value={managedBy}
+            onChange={(e) => {
+              setManagedBy(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">Tất cả dân quân</option>
+            {managers.map((item) => (
+              <option key={item._id} value={item._id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <Button type="submit" variant="ghost">Tìm</Button>
+      </form>
+
+      {isBch && managers.length === 0 ? (
+        <p className="mb-4 text-sm text-zinc-500">
+          Chưa có dân quân. Hãy tạo tài khoản ở mục Dân quân trước khi thêm hộ.
+        </p>
+      ) : null}
+      {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
+
+      {data && data.items.length === 0 ? (
+        <EmptyState
+          title="Không có hộ dân"
+          description="Đổi từ khóa hoặc thêm hộ mới."
+        />
+      ) : null}
+
+      {data && data.items.length > 0 ? (
+        <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
+          <table className="min-w-[860px] w-full text-left text-sm">
+            <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Chủ hộ</th>
+                <th className="px-4 py-3 font-semibold">Tuổi</th>
+                <th className="px-4 py-3 font-semibold">Địa chỉ</th>
+                <th className="px-4 py-3 font-semibold">SĐT</th>
+                <th className="px-4 py-3 font-semibold">Nhân khẩu</th>
+                {isBch ? <th className="px-4 py-3 font-semibold">Dân quân</th> : null}
+                <th className="px-4 py-3 font-semibold"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((item) => {
+                const manager = managerOf(item.managedBy);
+                return (
+                  <tr key={item._id} className="border-t border-zinc-100">
+                    <td className="px-4 py-3">
+                      <Link href={`/ho-dan/${item._id}`} className="font-semibold text-[#146c3a] hover:underline">
+                        {item.hoTen}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3">{item.tuoi}</td>
+                    <td className="px-4 py-3">{item.diaChi}</td>
+                    <td className="px-4 py-3">{item.soDienThoai}</td>
+                    <td className="px-4 py-3">{peopleCount(item)}</td>
+                    {isBch ? (
+                      <td className="px-4 py-3">
+                        {manager ? (
+                          <Link href={`/dan-quan/${manager._id}`} className="hover:underline">
+                            {manager.name}
+                          </Link>
+                        ) : '—'}
+                      </td>
+                    ) : null}
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100"
+                          onClick={() => {
+                            setEditing(item);
+                            setOpen(true);
+                          }}
+                          aria-label="Sửa"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                          onClick={() => {
+                            setRemoving(item);
+                            setFormError('');
+                          }}
+                          aria-label="Xóa"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {data && data.total > data.limit ? (
+        <div className="mt-4 flex items-center justify-end gap-2 text-sm">
+          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+            Trước
+          </Button>
+          <span>
+            {page}/{totalPages}
+          </span>
+          <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>
+            Sau
+          </Button>
+        </div>
+      ) : null}
+
+      <HouseholdForm
+        open={open}
+        initial={editing}
+        managers={isBch ? managers : undefined}
+        onClose={() => setOpen(false)}
+        onSaved={load}
+      />
+
+      <Modal open={Boolean(removing)} title="Xóa hộ dân" onClose={() => setRemoving(null)}>
+        <div className="space-y-3">
+          {formError ? <Alert>{formError}</Alert> : null}
+          <p className="text-sm text-zinc-600">
+            Xóa hộ của <b>{removing?.hoTen}</b> cùng toàn bộ thành viên trong hộ.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setRemoving(null)}>Hủy</Button>
+            <Button variant="danger" disabled={saving} onClick={remove}>Xóa</Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

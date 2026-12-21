@@ -1,0 +1,33 @@
+name: Deploy Frontend
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: dqlt-frontend-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull and rebuild frontend on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd /opt/dqlt/frontend
+            git fetch origin main
+            git reset --hard origin/main
+            cd /opt/dqlt
+            docker compose -f docker-compose.prod.yml up -d --build frontend
+            curl -fsS --retry 12 --retry-delay 5 --retry-all-errors \
+              --connect-timeout 5 --max-time 15 \
+              http://127.0.0.1:3100/login >/dev/null
