@@ -1,5 +1,7 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
+import { Combobox } from '@/components/ui/Combobox';
 import { Alert, Button, EmptyState, Modal, PageHeader, inputClass } from '@/components/ui';
+import { openGoogleMaps } from '@/lib/maps';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
@@ -113,21 +115,23 @@ export default function HoDanPage() {
           />
         </div>
         {isBch ? (
-          <select
-            className={`${inputClass} sm:max-w-xs`}
+          <Combobox
+            className="sm:w-64"
             value={managedBy}
-            onChange={(e) => {
-              setManagedBy(e.target.value);
+            placeholder="Tất cả dân quân"
+            onChange={(value) => {
+              setManagedBy(value);
               setPage(1);
             }}
-          >
-            <option value="">Tất cả dân quân</option>
-            {managers.map((item) => (
-              <option key={item._id} value={item._id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Tất cả dân quân' },
+              ...managers.map((item) => ({
+                value: item._id,
+                label: item.name,
+                hint: `@${item.username}`,
+              })),
+            ]}
+          />
         ) : null}
         <Button type="submit" variant="ghost">Tìm</Button>
       </form>
@@ -171,7 +175,21 @@ export default function HoDanPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">{item.tuoi}</td>
-                    <td className="px-4 py-3">{item.diaChi}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        className="text-left text-[#146c3a] hover:underline"
+                        onClick={() =>
+                          openGoogleMaps({
+                            lat: item.lat,
+                            lng: item.lng,
+                            address: item.diaChi,
+                          })
+                        }
+                      >
+                        {item.diaChi}
+                      </button>
+                    </td>
                     <td className="px-4 py-3">{item.soDienThoai}</td>
                     <td className="px-4 py-3">{peopleCount(item)}</td>
                     {isBch ? (

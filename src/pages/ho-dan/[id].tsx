@@ -1,5 +1,7 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
+import { Combobox } from '@/components/ui/Combobox';
 import { Alert, Button, Field, Modal, PageHeader, inputClass } from '@/components/ui';
+import { openGoogleMaps } from '@/lib/maps';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
 import { errorMessage, formatDate } from '@/lib/format';
@@ -150,7 +152,24 @@ export default function HoDanDetailPage() {
       {household ? (
         <>
           <div className="grid gap-3 md:grid-cols-4">
-            <Info label="Địa chỉ" value={household.diaChi} />
+            <Info
+              label="Địa chỉ"
+              value={
+                <button
+                  type="button"
+                  className="text-left text-[#146c3a] hover:underline"
+                  onClick={() =>
+                    openGoogleMaps({
+                      lat: household.lat,
+                      lng: household.lng,
+                      address: household.diaChi,
+                    })
+                  }
+                >
+                  {household.diaChi}
+                </button>
+              }
+            />
             <Info label="Số điện thoại" value={household.soDienThoai} />
             <Info
               label="Dân quân phụ trách"
@@ -240,13 +259,14 @@ export default function HoDanDetailPage() {
             <Field label="Tuổi">
               <input className={inputClass} inputMode="numeric" value={memberForm.tuoi} onChange={(e) => setMemberForm({ ...memberForm, tuoi: e.target.value })} />
             </Field>
-            <Field label="Quan hệ với chủ hộ">
-              <select className={inputClass} value={memberForm.quanHe} onChange={(e) => setMemberForm({ ...memberForm, quanHe: e.target.value })}>
-                {QUAN_HE.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </Field>
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Quan hệ với chủ hộ</p>
+              <Combobox
+                value={memberForm.quanHe}
+                onChange={(quanHe) => setMemberForm({ ...memberForm, quanHe })}
+                options={QUAN_HE.map((item) => ({ value: item, label: item }))}
+              />
+            </div>
           </div>
           <Field label="Số điện thoại">
             <input className={inputClass} value={memberForm.soDienThoai} onChange={(e) => setMemberForm({ ...memberForm, soDienThoai: e.target.value })} />

@@ -37,6 +37,8 @@ export type Household = {
   diaChi: string;
   soDienThoai: string;
   ghiChu?: string;
+  lat?: number | null;
+  lng?: number | null;
   managedBy: Manager | string;
   members: Member[];
   createdAt?: string;
