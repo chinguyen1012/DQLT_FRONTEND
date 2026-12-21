@@ -12,23 +12,28 @@ const pinIcon = L.divIcon({
 
 export default function LocationMap({
   place,
+  zoom,
   onPick,
 }: {
   place: MapPlace;
+  zoom: number;
   onPick: (lat: number, lng: number) => void;
 }) {
   const nodeRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
 
   useEffect(() => {
     if (!nodeRef.current || mapRef.current) return;
-    const map = L.map(nodeRef.current, { zoomControl: true }).setView(
-      [place.lat, place.lng],
-      16,
-    );
+    const map = L.map(nodeRef.current, {
+      zoomControl: true,
+      attributionControl: true,
+    }).setView([place.lat, place.lng], zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
+      maxZoom: 19,
     }).addTo(map);
     const marker = L.marker([place.lat, place.lng], {
       draggable: true,
@@ -36,16 +41,30 @@ export default function LocationMap({
     }).addTo(map);
     marker.on('dragend', () => {
       const next = marker.getLatLng();
-      onPick(next.lat, next.lng);
+      onPickRef.current(next.lat, next.lng);
     });
     map.on('click', (event: L.LeafletMouseEvent) => {
       marker.setLatLng(event.latlng);
-      onPick(event.latlng.lat, event.latlng.lng);
+      onPickRef.current(event.latlng.lat, event.latlng.lng);
     });
     mapRef.current = map;
     markerRef.current = marker;
-    window.setTimeout(() => map.invalidateSize(), 80);
+
+    let alive = true;
+    const refresh = () => {
+      if (!alive || mapRef.current !== map) return;
+      map.invalidateSize();
+    };
+    const observer = new ResizeObserver(refresh);
+    observer.observe(nodeRef.current);
+    window.addEventListener('resize', refresh);
+    const timers = [window.setTimeout(refresh, 80), window.setTimeout(refresh, 320)];
+
     return () => {
+      alive = false;
+      observer.disconnect();
+      window.removeEventListener('resize', refresh);
+      timers.forEach((timer) => window.clearTimeout(timer));
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -59,8 +78,9 @@ export default function LocationMap({
     const marker = markerRef.current;
     if (!map || !marker) return;
     marker.setLatLng([place.lat, place.lng]);
-    map.setView([place.lat, place.lng], Math.max(map.getZoom(), 16));
-  }, [place.lat, place.lng]);
+    map.setView([place.lat, place.lng], zoom);
+    if (mapRef.current === map) map.invalidateSize();
+  }, [place.lat, place.lng, zoom]);
 
-  return <div ref={nodeRef} className="h-64 w-full overflow-hidden rounded-2xl" />;
+  return <div ref={nodeRef} className="dqlt-location-map absolute inset-0" />;
 }

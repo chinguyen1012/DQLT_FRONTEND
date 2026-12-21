@@ -38,6 +38,17 @@ textarea {
   font-family: inherit;
 }
 
+.dqlt-location-map.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  background: #d9e2dc;
+}
+
+.dqlt-location-map.leaflet-container img {
+  max-width: none !important;
+}
+
 @keyframes ripple {
   from {
     transform: translate(-50%, -50%) scale(0.4);

@@ -5,14 +5,25 @@ import { MapPlace, openGoogleMaps } from '@/lib/maps';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { FormEvent, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
-const LocationMap = dynamic(() => import('./LocationMap'), { ssr: false });
+const LocationMap = dynamic(() => import('./LocationMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="grid h-full min-h-[240px] place-items-center rounded-2xl bg-zinc-100 text-sm text-zinc-500 dark:bg-white/5">
+      Đang tải bản đồ...
+    </div>
+  ),
+});
 
 const VIETNAM: MapPlace = {
   label: 'Việt Nam',
   lat: 14.0583,
   lng: 108.2772,
 };
+
+const COUNTRY_ZOOM = 6;
+const PLACE_ZOOM = 16;
 
 export default function LocationPicker({
   open,
@@ -31,9 +42,24 @@ export default function LocationPicker({
 }) {
   const [query, setQuery] = useState(address);
   const [place, setPlace] = useState<MapPlace>(VIETNAM);
+  const [zoom, setZoom] = useState(COUNTRY_ZOOM);
   const [results, setResults] = useState<MapPlace[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +68,7 @@ export default function LocationPicker({
     setResults([]);
     if (lat != null && lng != null) {
       setPlace({ label: address || `${lat}, ${lng}`, lat, lng });
+      setZoom(PLACE_ZOOM);
       return;
     }
     if (address.trim().length >= 3) {
@@ -49,6 +76,7 @@ export default function LocationPicker({
       return;
     }
     setPlace(VIETNAM);
+    setZoom(COUNTRY_ZOOM);
     // Search when the picker opens with the current address.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, address, lat, lng]);
@@ -59,8 +87,12 @@ export default function LocationPicker({
       setError('');
       const res = await api.get<MapPlace[]>('/geo/search', { params: { q: value } });
       setResults(res.data);
-      if (res.data[0]) setPlace(res.data[0]);
-      else setError('Không tìm thấy địa chỉ này. Hãy ghim trực tiếp trên bản đồ.');
+      if (res.data[0]) {
+        setPlace(res.data[0]);
+        setZoom(PLACE_ZOOM);
+      } else {
+        setError('Không tìm thấy địa chỉ này. Hãy ghim trực tiếp trên bản đồ.');
+      }
     } catch (err) {
       setError(errorMessage(err, 'Không tìm được địa chỉ'));
     } finally {
@@ -69,6 +101,7 @@ export default function LocationPicker({
   };
 
   const reverse = async (nextLat: number, nextLng: number) => {
+    setZoom(PLACE_ZOOM);
     try {
       const res = await api.get<MapPlace>('/geo/reverse', {
         params: { lat: nextLat, lng: nextLng },
@@ -98,16 +131,16 @@ export default function LocationPicker({
     );
   };
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
     if (query.trim().length >= 3) void search(query);
   };
 
-  return (
-    <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/50 p-3 sm:items-center">
-      <div className="w-full max-w-xl rounded-3xl bg-white p-4 shadow-2xl dark:bg-[#102018] sm:p-5">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
+      <div className="flex h-[100dvh] w-full max-w-xl flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] shadow-2xl dark:bg-[#102018] sm:h-auto sm:max-h-[92dvh] sm:rounded-3xl sm:p-5">
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold">Ghim vị trí hộ dân</h3>
@@ -134,7 +167,7 @@ export default function LocationPicker({
           </Button>
         </form>
         {results.length > 0 ? (
-          <div className="mb-3 max-h-28 space-y-1 overflow-auto">
+          <div className="mb-3 max-h-24 space-y-1 overflow-auto">
             {results.map((item) => (
               <button
                 key={`${item.lat}-${item.lng}-${item.label}`}
@@ -143,6 +176,7 @@ export default function LocationPicker({
                 onClick={() => {
                   setPlace(item);
                   setQuery(item.label);
+                  setZoom(PLACE_ZOOM);
                 }}
               >
                 {item.label}
@@ -150,18 +184,24 @@ export default function LocationPicker({
             ))}
           </div>
         ) : null}
-        <LocationMap place={place} onPick={(nextLat, nextLng) => void reverse(nextLat, nextLng)} />
+        <div className="relative min-h-[240px] flex-1 overflow-hidden rounded-2xl sm:h-72 sm:flex-none">
+          <LocationMap
+            place={place}
+            zoom={zoom}
+            onPick={(nextLat, nextLng) => void reverse(nextLat, nextLng)}
+          />
+        </div>
         <div className="mt-3 rounded-2xl bg-zinc-50 p-3 text-sm dark:bg-white/5">
           <p className="flex items-start gap-2 font-medium">
-            <MapPin className="mt-0.5 h-4 w-4 text-[#1f7a45]" />
-            {place.label}
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1f7a45]" />
+            <span className="line-clamp-2">{place.label}</span>
           </p>
           <p className="mt-1 text-xs text-zinc-500">
             {place.lat.toFixed(6)}, {place.lng.toFixed(6)}
           </p>
         </div>
         {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={locate}>
             <LocateFixed className="h-4 w-4" />
             Vị trí hiện tại
@@ -180,6 +220,7 @@ export default function LocationPicker({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
