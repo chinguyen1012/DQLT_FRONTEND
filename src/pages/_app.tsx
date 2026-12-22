@@ -2,6 +2,7 @@ import AppShell from '@/components/layout/AppShell';
 import { PwaRegister } from '@/components/pwa/PwaSupport';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import '@/components/household/FoldSend.css';
 import '@/styles/globals.css';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
