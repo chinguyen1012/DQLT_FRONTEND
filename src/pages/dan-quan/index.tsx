@@ -7,14 +7,15 @@ import {
   PageHeader,
   inputClass,
 } from "@/components/ui";
+import { PageSizeSelect, type PageSize } from "@/components/ui/PageSizeSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/api";
 import { errorMessage } from "@/lib/format";
-import { MilitiaCard } from "@/lib/types";
-import { KeyRound, Lock, Pencil, Trash2, Unlock } from "lucide-react";
+import { MilitiaCard, MilitiaList } from "@/lib/types";
+import { KeyRound, Lock, Pencil, Search, Trash2, Unlock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 
 const emptyForm = {
   name: "",
@@ -29,6 +30,12 @@ export default function DanQuanPage() {
   const { user } = useAuth();
   const router = useRouter();
   const [items, setItems] = useState<MilitiaCard[]>([]);
+  const [keyword, setKeyword] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(10);
+  const [total, setTotal] = useState(0);
+  const [limit, setLimit] = useState(10);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -40,14 +47,25 @@ export default function DanQuanPage() {
   const [formError, setFormError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
 
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     api
-      .get<MilitiaCard[]>("/users")
-      .then((res) => setItems(res.data))
+      .get<MilitiaList>("/users", {
+        params: {
+          q: search || undefined,
+          page,
+          limit: pageSize,
+        },
+      })
+      .then((res) => {
+        setItems(res.data.items);
+        setTotal(res.data.total);
+        setLimit(res.data.limit || pageSize);
+        setError("");
+      })
       .catch((err) => setError(errorMessage(err)))
       .finally(() => setLoading(false));
-  };
+  }, [search, page, pageSize]);
 
   useEffect(() => {
     if (!user) return;
@@ -56,7 +74,13 @@ export default function DanQuanPage() {
       return;
     }
     load();
-  }, [user, router]);
+  }, [user, router, load]);
+
+  const onSearch = (event: FormEvent) => {
+    event.preventDefault();
+    setPage(1);
+    setSearch(keyword.trim());
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -79,6 +103,7 @@ export default function DanQuanPage() {
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    const wasEditing = Boolean(editing);
     try {
       setSaving(true);
       setFormError("");
@@ -94,7 +119,8 @@ export default function DanQuanPage() {
       }
       setEditing(null);
       setCreateOpen(false);
-      load();
+      if (!wasEditing && page !== 1) setPage(1);
+      else load();
     } catch (err) {
       setFormError(errorMessage(err, "Không lưu được tài khoản"));
     } finally {
@@ -134,7 +160,8 @@ export default function DanQuanPage() {
       setFormError("");
       await api.delete(`/users/${removing._id}`);
       setRemoving(null);
-      load();
+      if (items.length === 1 && page > 1) setPage((value) => value - 1);
+      else load();
     } catch (err) {
       setFormError(errorMessage(err));
     } finally {
@@ -158,12 +185,28 @@ export default function DanQuanPage() {
           </Button>
         }
       />
+      <form onSubmit={onSearch} className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+          <input
+            className={`${inputClass} pl-9`}
+            placeholder="Tìm tên, tài khoản, khu vực, số điện thoại"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="ghost">Tìm</Button>
+      </form>
       {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
       {loading ? <p className="text-sm text-zinc-500">Đang tải...</p> : null}
       {!loading && items.length === 0 ? (
         <EmptyState
-          title="Chưa có dân quân"
-          description="Tạo tài khoản để bắt đầu giao hộ dân."
+          title={search ? "Không tìm thấy dân quân" : "Chưa có dân quân"}
+          description={
+            search
+              ? "Đổi từ khóa tên, tài khoản, khu vực hoặc số điện thoại."
+              : "Tạo tài khoản để bắt đầu giao hộ dân."
+          }
         />
       ) : null}
       {items.length > 0 ? (
@@ -247,6 +290,37 @@ export default function DanQuanPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+
+      {!loading && total > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-zinc-500">
+            <p>{total} dân quân</p>
+            <PageSizeSelect
+              value={pageSize}
+              onChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+            <p>dòng/trang</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              Trước
+            </Button>
+            <span>
+              {page}/{Math.max(1, Math.ceil(total / limit))}
+            </span>
+            <Button
+              variant="ghost"
+              disabled={page >= Math.max(1, Math.ceil(total / limit))}
+              onClick={() => setPage((value) => value + 1)}
+            >
+              Sau
+            </Button>
+          </div>
         </div>
       ) : null}
 

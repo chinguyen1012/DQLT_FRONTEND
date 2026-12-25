@@ -1,42 +1,43 @@
-import { StatefulButton, Typewriter } from '@/components/motion/MotionBits';
-import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/contexts/ThemeContext';
-import api from '@/lib/api';
-import { errorMessage } from '@/lib/format';
-import { SessionUser } from '@/lib/types';
-import { Eye, EyeOff, Moon, Shield, Sun, Users } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import { StatefulButton } from "@/components/motion/MotionBits";
+import { TextHighlight } from "@/components/nextui/text-highlight";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import api from "@/lib/api";
+import { errorMessage } from "@/lib/format";
+import { SessionUser } from "@/lib/types";
+import { Eye, EyeOff, Moon, Shield, Sun, Users } from "lucide-react";
+import { FormEvent, useState } from "react";
 
 export default function LoginPage() {
   const { setUser } = useAuth();
   const { theme, toggle } = useTheme();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!username.trim() || !password) {
-      setError('Nhập tài khoản và mật khẩu');
+      setError("Nhập tài khoản và mật khẩu");
       return;
     }
     try {
       setLoading(true);
-      setError('');
+      setError("");
       const res = await api.post<{ access_token: string; user: SessionUser }>(
-        '/auth/login',
+        "/auth/login",
         { username: username.trim(), password, rememberMe: remember },
       );
-      localStorage.setItem('token', res.data.access_token);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem("token", res.data.access_token);
+      localStorage.setItem("user", JSON.stringify(res.data.user));
       setSuccess(true);
       setUser(res.data.user);
     } catch (err) {
-      setError(errorMessage(err, 'Đăng nhập thất bại'));
+      setError(errorMessage(err, "Đăng nhập thất bại"));
     } finally {
       setLoading(false);
     }
@@ -49,9 +50,15 @@ export default function LoginPage() {
         type="button"
         onClick={toggle}
         className="absolute right-4 top-4 z-10 rounded-xl bg-white/70 p-2 text-zinc-700 backdrop-blur dark:bg-white/10 dark:text-zinc-100"
-        aria-label={theme === 'dark' ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'}
+        aria-label={
+          theme === "dark" ? "Chuyển giao diện sáng" : "Chuyển giao diện tối"
+        }
       >
-        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        {theme === "dark" ? (
+          <Sun className="h-4 w-4" />
+        ) : (
+          <Moon className="h-4 w-4" />
+        )}
       </button>
       <div className="relative grid w-full max-w-[920px] overflow-hidden rounded-[28px] border border-white/50 bg-white/80 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#102018]/80 md:min-h-[560px] md:grid-cols-2">
         <section className="relative flex flex-col justify-between bg-[#102117] p-7 text-white md:p-9">
@@ -64,10 +71,17 @@ export default function LoginPage() {
           </div>
           <div className="relative space-y-3">
             <h1 className="text-3xl font-bold leading-tight">
-              <Typewriter text="Dân quân quản lý hộ dân" />
+              <TextHighlight
+                markerColor="#22c55e"
+                fromColor="#ffffff"
+                toColor="#052e16"
+              >
+                Dân quân quản lý hộ dân
+              </TextHighlight>
             </h1>
             <p className="text-sm leading-relaxed text-white/75">
-              Ban Chỉ Huy tạo tài khoản dân quân. Mỗi dân quân chỉ thấy và quản lý những hộ mình phụ trách.
+              Dân quân theo dõi, cập nhật thông tin hộ dân theo địa bàn được
+              phân công.{" "}
             </p>
           </div>
           <div className="relative flex items-center gap-2 text-sm text-white/70">
@@ -76,10 +90,15 @@ export default function LoginPage() {
           </div>
         </section>
 
-        <form onSubmit={submit} className="flex flex-col justify-center gap-4 p-7 text-[#14201a] dark:text-[#e8f3ec] md:p-10">
+        <form
+          onSubmit={submit}
+          className="flex flex-col justify-center gap-4 p-7 text-[#14201a] dark:text-[#e8f3ec] md:p-10"
+        >
           <div>
             <h2 className="text-2xl font-bold">Đăng nhập</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Dùng tài khoản Ban Chỉ Huy hoặc dân quân.</p>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              Dùng tài khoản Ban Chỉ Huy hoặc dân quân.
+            </p>
           </div>
           {error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -99,7 +118,7 @@ export default function LoginPage() {
             <span className="mb-1.5 block text-sm font-medium">Mật khẩu</span>
             <div className="relative">
               <input
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 className="w-full rounded-2xl bg-zinc-100 px-4 py-3.5 pr-12 text-base outline-none focus:bg-white focus:ring-2 focus:ring-[#1f7a45]/30 dark:bg-white/5 dark:focus:bg-[#0d1a14]"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -110,7 +129,11 @@ export default function LoginPage() {
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"
                 onClick={() => setShowPassword((value) => !value)}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </button>
             </div>
           </label>
@@ -122,7 +145,12 @@ export default function LoginPage() {
             />
             Ghi nhớ đăng nhập
           </label>
-          <StatefulButton type="submit" disabled={loading || success} loading={loading} success={success}>
+          <StatefulButton
+            type="submit"
+            disabled={loading || success}
+            loading={loading}
+            success={success}
+          >
             Vào hệ thống
           </StatefulButton>
           <p className="text-xs text-zinc-400">

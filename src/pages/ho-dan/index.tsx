@@ -1,5 +1,6 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
 import { Combobox } from '@/components/ui/Combobox';
+import { PageSizeSelect, type PageSize } from '@/components/ui/PageSizeSelect';
 import { Alert, Button, EmptyState, Modal, PageHeader, inputClass } from '@/components/ui';
 import { openGoogleMaps } from '@/lib/maps';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,10 +9,12 @@ import { errorMessage } from '@/lib/format';
 import {
   Household,
   HouseholdList,
+  KHU_PHO,
   MilitiaCard,
   birthYearOf,
   householdPlace,
   managerOf,
+  matchKhuPho,
   peopleCount,
 } from '@/lib/types';
 import { Pencil, Search, Trash2 } from 'lucide-react';
@@ -23,7 +26,9 @@ export default function HoDanPage() {
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
   const [managedBy, setManagedBy] = useState('');
+  const [khuPho, setKhuPho] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(10);
   const [data, setData] = useState<HouseholdList | null>(null);
   const [managers, setManagers] = useState<MilitiaCard[]>([]);
   const [error, setError] = useState('');
@@ -40,8 +45,9 @@ export default function HoDanPage() {
         params: {
           q: search || undefined,
           managedBy: user.role === 'BCH' && managedBy ? managedBy : undefined,
+          khuPho: khuPho || undefined,
           page,
-          limit: 10,
+          limit: pageSize,
         },
       });
       setData(res.data);
@@ -49,7 +55,7 @@ export default function HoDanPage() {
     } catch (err) {
       setError(errorMessage(err, 'Không tải được danh sách hộ dân'));
     }
-  }, [user, search, managedBy, page]);
+  }, [user, search, managedBy, khuPho, page, pageSize]);
 
   useEffect(() => {
     load();
@@ -81,7 +87,7 @@ export default function HoDanPage() {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || 10)));
+  const totalPages = Math.max(1, Math.ceil((data?.total || 0) / (data?.limit || pageSize)));
   const isBch = user?.role === 'BCH';
 
   return (
@@ -90,8 +96,8 @@ export default function HoDanPage() {
         title="Hộ dân"
         description={
           isBch
-            ? 'Toàn bộ hộ trong đơn vị. Có thể lọc theo dân quân phụ trách.'
-            : 'Những hộ do bạn thêm và đang phụ trách. Bạn có thể thêm, sửa, xóa.'
+            ? 'Toàn bộ hộ trong đơn vị. Có thể lọc theo dân quân phụ trách và khu phố.'
+            : 'Những hộ do bạn thêm và đang phụ trách. Có thể lọc theo khu phố.'
         }
         action={
           <Button
@@ -106,21 +112,38 @@ export default function HoDanPage() {
         }
       />
 
-      <form onSubmit={onSearch} className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
+      <form onSubmit={onSearch} className="mb-4 flex flex-col gap-2 lg:flex-row lg:flex-wrap">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             className={`${inputClass} pl-9`}
-            placeholder="Tìm tên, khu phố, địa chỉ, số điện thoại"
+            placeholder="Tìm tên, địa chỉ, số điện thoại"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
           />
         </div>
+        <Combobox
+          className="lg:w-56"
+          value={khuPho}
+          placeholder="Tất cả khu phố"
+          searchable
+          searchPlaceholder="Tìm khu phố"
+          onChange={(value) => {
+            setKhuPho(value);
+            setPage(1);
+          }}
+          options={[
+            { value: '', label: 'Tất cả khu phố' },
+            ...KHU_PHO.map((item) => ({ value: item, label: item })),
+          ]}
+        />
         {isBch ? (
           <Combobox
-            className="sm:w-64"
+            className="lg:w-56"
             value={managedBy}
             placeholder="Tất cả dân quân"
+            searchable
+            searchPlaceholder="Tìm tên dân quân"
             onChange={(value) => {
               setManagedBy(value);
               setPage(1);
@@ -148,7 +171,7 @@ export default function HoDanPage() {
       {data && data.items.length === 0 ? (
         <EmptyState
           title="Không có hộ dân"
-          description="Đổi từ khóa hoặc thêm hộ mới."
+          description="Đổi từ khóa, khu phố hoặc thêm hộ mới."
         />
       ) : null}
 
@@ -178,7 +201,7 @@ export default function HoDanPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3">{birthYearOf(item) || '—'}</td>
-                    <td className="px-4 py-3">{item.khuPho || '—'}</td>
+                    <td className="px-4 py-3">{matchKhuPho(item.khuPho) || item.khuPho || '—'}</td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
@@ -242,17 +265,30 @@ export default function HoDanPage() {
         </div>
       ) : null}
 
-      {data && data.total > data.limit ? (
-        <div className="mt-4 flex items-center justify-end gap-2 text-sm">
-          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-            Trước
-          </Button>
-          <span>
-            {page}/{totalPages}
-          </span>
-          <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>
-            Sau
-          </Button>
+      {data && data.total > 0 ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-zinc-500">
+            <p>{data.total} hộ</p>
+            <PageSizeSelect
+              value={pageSize}
+              onChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+            <p>dòng/trang</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+              Trước
+            </Button>
+            <span>
+              {page}/{totalPages}
+            </span>
+            <Button variant="ghost" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>
+              Sau
+            </Button>
+          </div>
         </div>
       ) : null}
 

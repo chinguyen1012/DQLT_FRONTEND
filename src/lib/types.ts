@@ -45,6 +45,7 @@ export type Household = {
   managedBy: Manager | string;
   members: Member[];
   createdAt?: string;
+  updatedAt?: string;
 };
 
 export type HouseholdList = {
@@ -60,10 +61,60 @@ export type MilitiaCard = {
   username: string;
   phone?: string;
   khuVuc?: string;
+  ghiChu?: string;
   active: boolean;
   householdCount: number;
   memberCount: number;
+  createdAt?: string;
 };
+
+export type MilitiaList = {
+  items: MilitiaCard[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export const KHU_PHO = [
+  "Bình Đức 1",
+  "Bình Đức 2",
+  "Bình Đức",
+  "Bình Hòa",
+  "Bình Nhâm",
+  "Bình Phước",
+  "Bình Thuận",
+  "Chợ",
+  "Đông Nhì",
+  "Đông Tư",
+  "Hòa Long",
+  "Long Thới",
+  "Nguyễn Trãi",
+  "Tây",
+  "Vĩnh Phú",
+] as const;
+
+export function matchKhuPho(value?: string | null) {
+  const raw = (value || '').trim();
+  if (!raw) return '';
+  const exact = KHU_PHO.find((item) => item === raw);
+  if (exact) return exact;
+  const folded = foldKhuPho(raw);
+  return (
+    KHU_PHO.find((item) => foldKhuPho(item) === folded) ||
+    ''
+  );
+}
+
+function foldKhuPho(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/^khu pho\s+/, '')
+    .trim();
+}
 
 export const QUAN_HE = [
   'Vợ',

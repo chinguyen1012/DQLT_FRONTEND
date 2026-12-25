@@ -5,7 +5,7 @@ import { Alert, Button, Field, inputClass, Modal } from '@/components/ui';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { openGoogleMaps } from '@/lib/maps';
-import { Household, QUAN_HE, birthYearOf, isBirthYear, managerOf } from '@/lib/types';
+import { Household, KHU_PHO, QUAN_HE, birthYearOf, isBirthYear, managerOf, matchKhuPho } from '@/lib/types';
 import { MapPin } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
@@ -58,7 +58,7 @@ export default function HouseholdForm({
     setError('');
     setHoTen(initial?.hoTen || '');
     setNamSinh(initial ? String(birthYearOf(initial) || '') : '');
-    setKhuPho(initial?.khuPho || '');
+    setKhuPho(matchKhuPho(initial?.khuPho));
     setDiaChi(initial?.diaChi || '');
     setLat(initial?.lat ?? null);
     setLng(initial?.lng ?? null);
@@ -80,8 +80,12 @@ export default function HouseholdForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const year = Number(namSinh);
-    if (!hoTen.trim() || !khuPho.trim() || !diaChi.trim() || !soDienThoai.trim()) {
-      setError('Nhập đủ tên, khu phố, địa chỉ và số điện thoại');
+    if (!hoTen.trim() || !diaChi.trim() || !soDienThoai.trim()) {
+      setError('Nhập đủ tên, địa chỉ và số điện thoại');
+      return;
+    }
+    if (!KHU_PHO.includes(khuPho as (typeof KHU_PHO)[number])) {
+      setError('Chọn khu phố trong danh sách');
       return;
     }
     if (!isBirthYear(year)) {
@@ -193,14 +197,17 @@ export default function HouseholdForm({
             <Field label="Số điện thoại">
               <input className={inputClass} value={soDienThoai} onChange={(e) => setSoDienThoai(e.target.value)} />
             </Field>
-            <Field label="Khu phố">
-              <input
-                className={inputClass}
-                placeholder="Khu phố 1"
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Khu phố</p>
+              <Combobox
                 value={khuPho}
-                onChange={(e) => setKhuPho(e.target.value)}
+                onChange={setKhuPho}
+                placeholder="Chọn khu phố"
+                searchable
+                searchPlaceholder="Tìm khu phố"
+                options={KHU_PHO.map((item) => ({ value: item, label: item }))}
               />
-            </Field>
+            </div>
           </div>
           <div>
             <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Địa chỉ</p>
@@ -253,6 +260,8 @@ export default function HouseholdForm({
                 value={managedBy}
                 onChange={setManagedBy}
                 placeholder="Chọn dân quân"
+                searchable
+                searchPlaceholder="Tìm tên dân quân"
                 options={(managers || [])
                   .filter((item) => item.active || item._id === managedBy)
                   .map((item) => ({

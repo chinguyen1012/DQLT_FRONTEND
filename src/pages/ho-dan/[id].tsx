@@ -1,40 +1,69 @@
-import HouseholdForm from '@/components/household/HouseholdForm';
-import PaperNoteSend from '@/components/household/PaperNoteSend';
-import { Combobox } from '@/components/ui/Combobox';
-import { Alert, Button, Field, Modal, PageHeader, inputClass } from '@/components/ui';
-import { openGoogleMaps } from '@/lib/maps';
-import { useAuth } from '@/contexts/AuthContext';
-import api from '@/lib/api';
-import { errorMessage, formatDate } from '@/lib/format';
-import { Household, Member, MilitiaCard, QUAN_HE, birthYearOf, householdPlace, isBirthYear, managerOf, peopleCount } from '@/lib/types';
-import { Pencil, Trash2 } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/router';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import HouseholdForm from "@/components/household/HouseholdForm";
+import PaperNoteSend from "@/components/household/PaperNoteSend";
+import { Combobox } from "@/components/ui/Combobox";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  Modal,
+  inputClass,
+} from "@/components/ui";
+import { openGoogleMaps } from "@/lib/maps";
+import { useAuth } from "@/contexts/AuthContext";
+import api from "@/lib/api";
+import { errorMessage, formatDate } from "@/lib/format";
+import {
+  Household,
+  Member,
+  MilitiaCard,
+  QUAN_HE,
+  birthYearOf,
+  householdPlace,
+  isBirthYear,
+  managerOf,
+  matchKhuPho,
+  peopleCount,
+} from "@/lib/types";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Home,
+  MapPin,
+  Pencil,
+  Phone,
+  Shield,
+  Trash2,
+  UserRound,
+  Users,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 
 const emptyMember = {
-  hoTen: '',
-  namSinh: '',
-  quanHe: 'Con',
-  soDienThoai: '',
+  hoTen: "",
+  namSinh: "",
+  quanHe: "Con",
+  soDienThoai: "",
 };
 
 export default function HoDanDetailPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const id = typeof router.query.id === 'string' ? router.query.id : '';
+  const id = typeof router.query.id === "string" ? router.query.id : "";
   const [household, setHousehold] = useState<Household | null>(null);
   const [managers, setManagers] = useState<MilitiaCard[]>([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [memberOpen, setMemberOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [memberForm, setMemberForm] = useState(emptyMember);
-  const [memberError, setMemberError] = useState('');
+  const [memberError, setMemberError] = useState("");
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
   const [removingHouse, setRemovingHouse] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState("");
   const [noteSent, setNoteSent] = useState(false);
 
   const load = useCallback(async () => {
@@ -42,11 +71,11 @@ export default function HoDanDetailPage() {
     try {
       const res = await api.get<Household>(`/households/${id}`);
       setHousehold(res.data);
-      setNote(res.data.ghiChu || '');
+      setNote(res.data.ghiChu || "");
       setNoteSent(Boolean(res.data.ghiChu));
-      setError('');
+      setError("");
     } catch (err) {
-      setError(errorMessage(err, 'Không tải được hộ dân'));
+      setError(errorMessage(err, "Không tải được hộ dân"));
     }
   }, [id]);
 
@@ -55,8 +84,11 @@ export default function HoDanDetailPage() {
   }, [load]);
 
   useEffect(() => {
-    if (user?.role !== 'BCH') return;
-    api.get<MilitiaCard[]>('/users').then((res) => setManagers(res.data)).catch(() => {});
+    if (user?.role !== "BCH") return;
+    api
+      .get<MilitiaCard[]>("/users")
+      .then((res) => setManagers(res.data))
+      .catch(() => {});
   }, [user]);
 
   const openMember = (member?: Member) => {
@@ -65,13 +97,13 @@ export default function HoDanDetailPage() {
       member
         ? {
             hoTen: member.hoTen,
-            namSinh: String(birthYearOf(member) || ''),
+            namSinh: String(birthYearOf(member) || ""),
             quanHe: member.quanHe,
-            soDienThoai: member.soDienThoai || '',
+            soDienThoai: member.soDienThoai || "",
           }
         : emptyMember,
     );
-    setMemberError('');
+    setMemberError("");
     setMemberOpen(true);
   };
 
@@ -79,11 +111,11 @@ export default function HoDanDetailPage() {
     event.preventDefault();
     const namSinh = Number(memberForm.namSinh);
     if (!memberForm.hoTen.trim()) {
-      setMemberError('Nhập họ tên thành viên');
+      setMemberError("Nhập họ tên thành viên");
       return;
     }
     if (!isBirthYear(namSinh)) {
-      setMemberError('Năm sinh phải từ 1900 đến năm hiện tại');
+      setMemberError("Năm sinh phải từ 1900 đến năm hiện tại");
       return;
     }
     const payload = {
@@ -94,16 +126,19 @@ export default function HoDanDetailPage() {
     };
     try {
       setSaving(true);
-      setMemberError('');
+      setMemberError("");
       if (editingMember) {
-        await api.put(`/households/${id}/members/${editingMember._id}`, payload);
+        await api.put(
+          `/households/${id}/members/${editingMember._id}`,
+          payload,
+        );
       } else {
         await api.post(`/households/${id}/members`, payload);
       }
       setMemberOpen(false);
       load();
     } catch (err) {
-      setMemberError(errorMessage(err, 'Không lưu được thành viên'));
+      setMemberError(errorMessage(err, "Không lưu được thành viên"));
     } finally {
       setSaving(false);
     }
@@ -127,7 +162,7 @@ export default function HoDanDetailPage() {
     try {
       setSaving(true);
       await api.delete(`/households/${id}`);
-      router.push('/ho-dan');
+      router.push("/ho-dan");
     } catch (err) {
       setError(errorMessage(err));
       setSaving(false);
@@ -135,32 +170,109 @@ export default function HoDanDetailPage() {
   };
 
   const manager = household ? managerOf(household.managedBy) : null;
+  const pinned = Boolean(
+    household &&
+    typeof household.lat === "number" &&
+    typeof household.lng === "number",
+  );
+  const khuPho = household
+    ? matchKhuPho(household.khuPho) || household.khuPho || "Chưa ghi khu phố"
+    : "";
+  const members = household?.members || [];
 
   return (
-    <div>
-      <PageHeader
-        title={household?.hoTen || 'Hộ dân'}
-        description={household ? `Sinh năm ${birthYearOf(household) || '—'} · ${peopleCount(household)} nhân khẩu` : ''}
-        action={
-          household ? (
-            <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => router.push('/ho-dan')}>Danh sách</Button>
-              <Button variant="soft" onClick={() => setEditOpen(true)}>Sửa hộ</Button>
-              <Button variant="danger" onClick={() => setRemovingHouse(true)}>Xóa hộ</Button>
-            </div>
-          ) : null
-        }
-      />
-      {error ? <p className="mb-4 text-sm text-red-600">{error}</p> : null}
-      {!household && !error ? <p className="text-sm text-zinc-500">Đang tải...</p> : null}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#146c3a] dark:text-[#86efac]">
+            Hồ sơ hộ dân
+          </p>
+          <h1 className="mt-1 truncate text-2xl font-bold tracking-tight md:text-3xl">
+            {household?.hoTen || "Hộ dân"}
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            {household
+              ? `Chủ hộ · sinh năm ${birthYearOf(household) || "—"} · ${peopleCount(household)} nhân khẩu`
+              : "Đang tải hồ sơ hộ"}
+          </p>
+        </div>
+        {household ? (
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            <Button variant="ghost" onClick={() => router.push("/ho-dan")}>
+              <ArrowLeft className="h-4 w-4" />
+              Danh sách
+            </Button>
+            <Button variant="soft" onClick={() => setEditOpen(true)}>
+              Sửa hộ
+            </Button>
+            <Button variant="danger" onClick={() => setRemovingHouse(true)}>
+              Xóa hộ
+            </Button>
+          </div>
+        ) : null}
+      </div>
+
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {!household && !error ? (
+        <p className="text-sm text-zinc-500">Đang tải...</p>
+      ) : null}
 
       {household ? (
         <>
-          <div className="grid gap-3 md:grid-cols-3">
-            <Info label="Năm sinh" value={birthYearOf(household) || '—'} />
-            <Info label="Khu phố" value={household.khuPho || '—'} />
-            <Info
+          <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#146c3a] text-sm font-bold text-white">
+                  {initials(household.hoTen)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-semibold">
+                    {household.hoTen}
+                  </p>
+                  <p className="text-sm text-zinc-500">Chủ hộ</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <Chip>{peopleCount(household)} nhân khẩu</Chip>
+                    <Chip>{members.length} thành viên</Chip>
+                    <Chip tone={pinned ? "ok" : "muted"}>
+                      {pinned ? "Đã ghim vị trí" : "Chưa ghim vị trí"}
+                    </Chip>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                {household.soDienThoai ? (
+                  <a
+                    href={`tel:${household.soDienThoai}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e7f6ec] px-3 py-2.5 text-sm font-semibold text-[#146c3a] dark:bg-[#22c55e]/15 dark:text-[#86efac]"
+                  >
+                    <Phone className="h-4 w-4" />
+                    Gọi
+                  </a>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() =>
+                    openGoogleMaps({
+                      lat: household.lat,
+                      lng: household.lng,
+                      address: householdPlace(household),
+                    })
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-sm font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-100"
+                >
+                  <MapPin className="h-4 w-4" />
+                  Bản đồ
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+            <Fact icon={Home} label="Khu phố" value={khuPho} />
+            <Fact
+              icon={MapPin}
               label="Địa chỉ"
+              className="col-span-2 md:col-span-1"
               value={
                 <button
                   type="button"
@@ -177,27 +289,63 @@ export default function HoDanDetailPage() {
                 </button>
               }
             />
-            <Info label="Số điện thoại" value={household.soDienThoai} />
-            <Info
+            <Fact
+              icon={Phone}
+              label="Số điện thoại"
+              value={
+                household.soDienThoai ? (
+                  <a
+                    href={`tel:${household.soDienThoai}`}
+                    className="hover:underline"
+                  >
+                    {household.soDienThoai}
+                  </a>
+                ) : (
+                  "Chưa có SĐT"
+                )
+              }
+            />
+            <Fact
+              icon={Shield}
               label="Dân quân phụ trách"
               value={
                 manager ? (
-                  user?.role === 'BCH' ? (
-                    <Link href={`/dan-quan/${manager._id}`} className="font-semibold text-[#146c3a] hover:underline">
+                  user?.role === "BCH" ? (
+                    <Link
+                      href={`/dan-quan/${manager._id}`}
+                      className="text-[#146c3a] hover:underline"
+                    >
                       {manager.name}
                     </Link>
                   ) : (
                     manager.name
                   )
                 ) : (
-                  '—'
+                  "—"
                 )
               }
             />
-            <Info label="Ngày tạo" value={formatDate(household.createdAt) || '—'} />
+            <Fact
+              icon={CalendarDays}
+              label="Ngày tạo"
+              value={formatDate(household.createdAt) || "—"}
+            />
+            <Fact
+              icon={UserRound}
+              label="Năm sinh chủ hộ"
+              value={birthYearOf(household) || "—"}
+            />
           </div>
-          <div className="mt-4">
-            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Ghi chú</p>
+
+          <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
+            <div className="mb-3">
+              <h2 className="text-[15px] font-semibold tracking-tight">
+                Ghi chú
+              </h2>
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Ghi chú nội bộ của hộ, lưu ngay khi gửi.
+              </p>
+            </div>
             <PaperNoteSend
               value={note}
               onChange={setNote}
@@ -205,78 +353,100 @@ export default function HoDanDetailPage() {
               onSent={setNoteSent}
               savedHint="Ghi chú đã được lưu vào hồ sơ hộ."
               onCommit={async (nextNote) => {
-                await api.put(`/households/${household._id}`, { ghiChu: nextNote });
+                await api.put(`/households/${household._id}`, {
+                  ghiChu: nextNote,
+                });
                 await load();
               }}
             />
-          </div>
+          </section>
 
-          <div className="mt-6 mb-3 flex items-center justify-between">
-            <h2 className="font-bold">Thành viên trong hộ</h2>
-            <Button onClick={() => openMember()}>Thêm thành viên</Button>
-          </div>
-          {household.members.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-zinc-300 bg-white px-4 py-8 text-center text-sm text-zinc-500">
-              Chưa có thành viên ngoài chủ hộ.
+          <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold tracking-tight">
+                  Người trong hộ
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  Chủ hộ và {members.length} thành viên ·{" "}
+                  {peopleCount(household)} nhân khẩu
+                </p>
+              </div>
+              <Button onClick={() => openMember()}>Thêm thành viên</Button>
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-              <table className="min-w-[640px] w-full text-left text-sm">
-                <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">Họ tên</th>
-                    <th className="px-4 py-3 font-semibold">Năm sinh</th>
-                    <th className="px-4 py-3 font-semibold">Quan hệ</th>
-                    <th className="px-4 py-3 font-semibold">SĐT</th>
-                    <th className="px-4 py-3"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {household.members.map((member) => (
-                    <tr key={member._id} className="border-t border-zinc-100">
-                      <td className="px-4 py-3 font-medium">{member.hoTen}</td>
-                      <td className="px-4 py-3">{birthYearOf(member) || '—'}</td>
-                      <td className="px-4 py-3">{member.quanHe}</td>
-                      <td className="px-4 py-3">{member.soDienThoai || '—'}</td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
-                          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100" onClick={() => openMember(member)} aria-label="Sửa thành viên">
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          <button type="button" className="rounded-lg p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600" onClick={() => { setRemovingMember(member); setMemberError(''); }} aria-label="Xóa thành viên">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+            <div className="grid gap-2.5">
+              <PersonCard
+                name={household.hoTen}
+                meta={`Chủ hộ · sinh năm ${birthYearOf(household) || "—"}`}
+                phone={household.soDienThoai}
+                highlight
+              />
+              {members.length === 0 ? (
+                <EmptyState
+                  title="Chưa có thành viên"
+                  description="Chủ hộ đã được tính vào nhân khẩu. Thêm người khác trong hộ nếu cần."
+                />
+              ) : (
+                members.map((member) => (
+                  <PersonCard
+                    key={member._id}
+                    name={member.hoTen}
+                    meta={`${member.quanHe} · sinh năm ${birthYearOf(member) || "—"}`}
+                    phone={member.soDienThoai}
+                    onEdit={() => openMember(member)}
+                    onDelete={() => {
+                      setRemovingMember(member);
+                      setMemberError("");
+                    }}
+                  />
+                ))
+              )}
             </div>
-          )}
+          </section>
         </>
       ) : null}
 
       <HouseholdForm
         open={editOpen}
         initial={household}
-        managers={user?.role === 'BCH' ? managers : undefined}
+        managers={user?.role === "BCH" ? managers : undefined}
         onClose={() => setEditOpen(false)}
         onSaved={load}
       />
 
-      <Modal open={memberOpen} title={editingMember ? 'Sửa thành viên' : 'Thêm thành viên'} onClose={() => setMemberOpen(false)}>
+      <Modal
+        open={memberOpen}
+        title={editingMember ? "Sửa thành viên" : "Thêm thành viên"}
+        onClose={() => setMemberOpen(false)}
+      >
         <form onSubmit={saveMember} className="space-y-3">
           {memberError ? <Alert>{memberError}</Alert> : null}
           <Field label="Họ tên">
-            <input className={inputClass} value={memberForm.hoTen} onChange={(e) => setMemberForm({ ...memberForm, hoTen: e.target.value })} />
+            <input
+              className={inputClass}
+              value={memberForm.hoTen}
+              onChange={(e) =>
+                setMemberForm({ ...memberForm, hoTen: e.target.value })
+              }
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Năm sinh">
-              <input className={inputClass} inputMode="numeric" placeholder="1990" value={memberForm.namSinh} onChange={(e) => setMemberForm({ ...memberForm, namSinh: e.target.value })} />
+              <input
+                className={inputClass}
+                inputMode="numeric"
+                placeholder="1990"
+                value={memberForm.namSinh}
+                onChange={(e) =>
+                  setMemberForm({ ...memberForm, namSinh: e.target.value })
+                }
+              />
             </Field>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Quan hệ với chủ hộ</p>
+              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+                Quan hệ với chủ hộ
+              </p>
               <Combobox
                 value={memberForm.quanHe}
                 onChange={(quanHe) => setMemberForm({ ...memberForm, quanHe })}
@@ -285,32 +455,62 @@ export default function HoDanDetailPage() {
             </div>
           </div>
           <Field label="Số điện thoại">
-            <input className={inputClass} value={memberForm.soDienThoai} onChange={(e) => setMemberForm({ ...memberForm, soDienThoai: e.target.value })} />
+            <input
+              className={inputClass}
+              value={memberForm.soDienThoai}
+              onChange={(e) =>
+                setMemberForm({ ...memberForm, soDienThoai: e.target.value })
+              }
+            />
           </Field>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setMemberOpen(false)}>Hủy</Button>
-            <Button type="submit" disabled={saving}>Lưu</Button>
+            <Button variant="ghost" onClick={() => setMemberOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit" disabled={saving}>
+              Lưu
+            </Button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={Boolean(removingMember)} title="Xóa thành viên" onClose={() => setRemovingMember(null)}>
+      <Modal
+        open={Boolean(removingMember)}
+        title="Xóa thành viên"
+        onClose={() => setRemovingMember(null)}
+      >
         <div className="space-y-3">
           {memberError ? <Alert>{memberError}</Alert> : null}
-          <p className="text-sm text-zinc-600">Xóa {removingMember?.hoTen} khỏi hộ.</p>
+          <p className="text-sm text-zinc-600">
+            Xóa {removingMember?.hoTen} khỏi hộ.
+          </p>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setRemovingMember(null)}>Hủy</Button>
-            <Button variant="danger" disabled={saving} onClick={deleteMember}>Xóa</Button>
+            <Button variant="ghost" onClick={() => setRemovingMember(null)}>
+              Hủy
+            </Button>
+            <Button variant="danger" disabled={saving} onClick={deleteMember}>
+              Xóa
+            </Button>
           </div>
         </div>
       </Modal>
 
-      <Modal open={removingHouse} title="Xóa hộ dân" onClose={() => setRemovingHouse(false)}>
+      <Modal
+        open={removingHouse}
+        title="Xóa hộ dân"
+        onClose={() => setRemovingHouse(false)}
+      >
         <div className="space-y-3">
-          <p className="text-sm text-zinc-600">Xóa hộ {household?.hoTen} và toàn bộ thành viên.</p>
+          <p className="text-sm text-zinc-600">
+            Xóa hộ {household?.hoTen} và toàn bộ thành viên.
+          </p>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setRemovingHouse(false)}>Hủy</Button>
-            <Button variant="danger" disabled={saving} onClick={deleteHouse}>Xóa</Button>
+            <Button variant="ghost" onClick={() => setRemovingHouse(false)}>
+              Hủy
+            </Button>
+            <Button variant="danger" disabled={saving} onClick={deleteHouse}>
+              Xóa
+            </Button>
           </div>
         </div>
       </Modal>
@@ -318,11 +518,130 @@ export default function HoDanDetailPage() {
   );
 }
 
-function Info({ label, value }: { label: string; value: React.ReactNode }) {
+function Fact({
+  icon: Icon,
+  label,
+  value,
+  className = "",
+}: {
+  icon: typeof Users;
+  label: string;
+  value: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
-      <p className="text-xs uppercase tracking-wide text-zinc-400">{label}</p>
-      <div className="mt-1 font-semibold">{value}</div>
+    <div
+      className={`rounded-2xl bg-white/90 p-3.5 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] ${className}`}
+    >
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+        <Icon className="h-3.5 w-3.5" />
+        {label}
+      </p>
+      <div className="mt-1.5 break-words text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+        {value}
+      </div>
     </div>
   );
+}
+
+function PersonCard({
+  name,
+  meta,
+  phone,
+  highlight,
+  onEdit,
+  onDelete,
+}: {
+  name: string;
+  meta: string;
+  phone?: string;
+  highlight?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <article
+      className={`flex items-start gap-3 rounded-2xl border p-3.5 ${
+        highlight
+          ? "border-[#146c3a]/15 bg-[#e7f6ec]/70 dark:border-[#22c55e]/20 dark:bg-[#22c55e]/10"
+          : "border-black/5 bg-white dark:border-white/10 dark:bg-white/[0.04]"
+      }`}
+    >
+      <span
+        className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-bold ${
+          highlight
+            ? "bg-[#146c3a] text-white"
+            : "bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-200"
+        }`}
+      >
+        {initials(name)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{name}</p>
+        <p className="mt-0.5 text-sm text-zinc-500">{meta}</p>
+        {phone ? (
+          <a
+            href={`tel:${phone}`}
+            className="mt-1 inline-flex items-center gap-1.5 text-sm text-[#146c3a] hover:underline"
+          >
+            <Phone className="h-3.5 w-3.5" />
+            {phone}
+          </a>
+        ) : (
+          <p className="mt-1 text-sm text-zinc-400">Chưa có SĐT</p>
+        )}
+      </div>
+      {onEdit || onDelete ? (
+        <div className="flex shrink-0 gap-1">
+          {onEdit ? (
+            <button
+              type="button"
+              className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10"
+              onClick={onEdit}
+              aria-label="Sửa thành viên"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+          ) : null}
+          {onDelete ? (
+            <button
+              type="button"
+              className="rounded-lg p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+              onClick={onDelete}
+              aria-label="Xóa thành viên"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+function Chip({
+  children,
+  tone = "ok",
+}: {
+  children: ReactNode;
+  tone?: "ok" | "muted";
+}) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+        tone === "ok"
+          ? "bg-[#e7f6ec] text-[#146c3a] dark:bg-[#22c55e]/15 dark:text-[#86efac]"
+          : "bg-zinc-100 text-zinc-600 dark:bg-white/10 dark:text-zinc-300"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "H";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
