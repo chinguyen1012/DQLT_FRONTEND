@@ -101,6 +101,11 @@ export default function LocationPicker({
   };
 
   const reverse = async (nextLat: number, nextLng: number) => {
+    setPlace({
+      label: `${nextLat.toFixed(6)}, ${nextLng.toFixed(6)}`,
+      lat: nextLat,
+      lng: nextLng,
+    });
     setZoom(PLACE_ZOOM);
     try {
       const res = await api.get<MapPlace>('/geo/reverse', {
@@ -109,11 +114,7 @@ export default function LocationPicker({
       setPlace(res.data);
       setQuery(res.data.label);
     } catch {
-      setPlace({
-        label: `${nextLat.toFixed(6)}, ${nextLng.toFixed(6)}`,
-        lat: nextLat,
-        lng: nextLng,
-      });
+      // Coordinates are already pinned even if reverse geocoding fails.
     }
   };
 

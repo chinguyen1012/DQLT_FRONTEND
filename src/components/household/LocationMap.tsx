@@ -30,6 +30,9 @@ export default function LocationMap({
     const map = L.map(nodeRef.current, {
       zoomControl: true,
       attributionControl: true,
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
     }).setView([place.lat, place.lng], zoom);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap',
@@ -58,12 +61,14 @@ export default function LocationMap({
     const observer = new ResizeObserver(refresh);
     observer.observe(nodeRef.current);
     window.addEventListener('resize', refresh);
+    window.visualViewport?.addEventListener('resize', refresh);
     const timers = [window.setTimeout(refresh, 80), window.setTimeout(refresh, 320)];
 
     return () => {
       alive = false;
       observer.disconnect();
       window.removeEventListener('resize', refresh);
+      window.visualViewport?.removeEventListener('resize', refresh);
       timers.forEach((timer) => window.clearTimeout(timer));
       map.remove();
       mapRef.current = null;
@@ -78,8 +83,18 @@ export default function LocationMap({
     const marker = markerRef.current;
     if (!map || !marker) return;
     marker.setLatLng([place.lat, place.lng]);
-    map.setView([place.lat, place.lng], zoom);
-    if (mapRef.current === map) map.invalidateSize();
+    map.setView([place.lat, place.lng], zoom, { animate: false });
+    let alive = true;
+    const refresh = () => {
+      if (!alive || mapRef.current !== map) return;
+      map.invalidateSize({ animate: false });
+    };
+    refresh();
+    const timers = [window.setTimeout(refresh, 80), window.setTimeout(refresh, 320)];
+    return () => {
+      alive = false;
+      timers.forEach((timer) => window.clearTimeout(timer));
+    };
   }, [place.lat, place.lng, zoom]);
 
   return <div ref={nodeRef} className="dqlt-location-map absolute inset-0" />;
