@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
-import { MapPlace, openGoogleMaps } from '@/lib/maps';
+import { COORD_HINT, formatLatLng, MapPlace, openGoogleMaps, parseLatLng } from '@/lib/maps';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { FormEvent, useEffect, useState } from 'react';
@@ -67,8 +67,13 @@ export default function LocationPicker({
     setError('');
     setResults([]);
     if (lat != null && lng != null) {
-      setPlace({ label: address || `${lat}, ${lng}`, lat, lng });
+      setPlace({ label: address || formatLatLng(lat, lng), lat, lng });
       setZoom(PLACE_ZOOM);
+      return;
+    }
+    const coords = parseLatLng(address);
+    if (coords) {
+      void reverse(coords.lat, coords.lng);
       return;
     }
     if (address.trim().length >= 3) {
@@ -136,7 +141,14 @@ export default function LocationPicker({
 
   const submitSearch = (event: FormEvent) => {
     event.preventDefault();
+    const coords = parseLatLng(query);
+    if (coords) {
+      setResults([]);
+      void reverse(coords.lat, coords.lng);
+      return;
+    }
     if (query.trim().length >= 3) void search(query);
+    else setError(`Nhập địa chỉ, hoặc tọa độ dạng ${COORD_HINT}`);
   };
 
   return createPortal(
@@ -146,7 +158,7 @@ export default function LocationPicker({
           <div>
             <h3 className="text-lg font-bold">Ghim vị trí hộ dân</h3>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Chọn điểm trên bản đồ, rồi mở Google Maps đúng vị trí ghim.
+              Chạm vào bản đồ để ghim. Có thể dán tọa độ dạng {COORD_HINT} rồi bấm Tìm.
             </p>
           </div>
           <button type="button" className="text-sm text-zinc-500" onClick={onClose}>
@@ -160,7 +172,7 @@ export default function LocationPicker({
               className="w-full rounded-2xl border border-zinc-200 bg-zinc-50 py-2.5 pl-9 pr-3 text-base outline-none focus:border-[#1f7a45] dark:border-white/10 dark:bg-white/5"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm địa chỉ"
+              placeholder="Địa chỉ hoặc tọa độ"
             />
           </div>
           <Button type="submit" disabled={busy}>
