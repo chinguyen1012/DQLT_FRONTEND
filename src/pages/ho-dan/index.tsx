@@ -17,7 +17,7 @@ import {
   matchKhuPho,
   peopleCount,
 } from '@/lib/types';
-import { Pencil, Search, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Search, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
@@ -177,7 +177,7 @@ export default function HoDanPage() {
 
       {data && data.items.length > 0 ? (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-          <table className="min-w-[980px] w-full text-left text-sm">
+          <table className="min-w-[860px] w-full text-left text-sm">
             <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Chủ hộ</th>
@@ -233,6 +233,14 @@ export default function HoDanPage() {
                     ) : null}
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
+                        <Link
+                          href={`/ho-dan/${item._id}`}
+                          className="rounded-lg p-2 text-[#146c3a] hover:bg-[#e7f6ec]"
+                          aria-label="Xem chi tiết"
+                          title="Xem chi tiết"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Link>
                         <button
                           type="button"
                           className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100"

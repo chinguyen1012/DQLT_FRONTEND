@@ -182,20 +182,10 @@ export default function HoDanDetailPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#146c3a] dark:text-[#86efac]">
-            Hồ sơ hộ dân
-          </p>
-          <h1 className="mt-1 truncate text-2xl font-bold tracking-tight md:text-3xl">
-            {household?.hoTen || "Hộ dân"}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {household
-              ? `Chủ hộ · sinh năm ${birthYearOf(household) || "—"} · ${peopleCount(household)} nhân khẩu`
-              : "Đang tải hồ sơ hộ"}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#146c3a] dark:text-[#86efac]">
+          Hồ sơ hộ dân
+        </p>
         {household ? (
           <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             <Button variant="ghost" onClick={() => router.push("/ho-dan")}>
@@ -220,16 +210,19 @@ export default function HoDanDetailPage() {
       {household ? (
         <>
           <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#146c3a] text-sm font-bold text-white">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#146c3a] text-base font-bold text-white">
                   {initials(household.hoTen)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-lg font-semibold">
+                  <h1 className="truncate text-2xl font-bold tracking-tight">
                     {household.hoTen}
+                  </h1>
+                  <p className="mt-1 text-sm text-zinc-500">
+                    Chủ hộ · sinh năm {birthYearOf(household) || "—"} ·{" "}
+                    {peopleCount(household)} nhân khẩu
                   </p>
-                  <p className="text-sm text-zinc-500">Chủ hộ</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Chip>{peopleCount(household)} nhân khẩu</Chip>
                     <Chip>{members.length} thành viên</Chip>
@@ -267,132 +260,135 @@ export default function HoDanDetailPage() {
             </div>
           </section>
 
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
-            <Fact icon={Home} label="Khu phố" value={khuPho} />
-            <Fact
-              icon={MapPin}
-              label="Địa chỉ"
-              className="col-span-2 md:col-span-1"
-              value={
-                <button
-                  type="button"
-                  className="text-left text-[#146c3a] hover:underline"
-                  onClick={() =>
-                    openGoogleMaps({
-                      lat: household.lat,
-                      lng: household.lng,
-                      address: householdPlace(household),
-                    })
-                  }
-                >
-                  {household.diaChi}
-                </button>
-              }
-            />
-            <Fact
-              icon={Phone}
-              label="Số điện thoại"
-              value={
-                household.soDienThoai ? (
-                  <a
-                    href={`tel:${household.soDienThoai}`}
-                    className="hover:underline"
-                  >
-                    {household.soDienThoai}
-                  </a>
-                ) : (
-                  "Chưa có SĐT"
-                )
-              }
-            />
-            <Fact
-              icon={Shield}
-              label="Dân quân phụ trách"
-              value={
-                manager ? (
-                  user?.role === "BCH" ? (
-                    <Link
-                      href={`/dan-quan/${manager._id}`}
-                      className="text-[#146c3a] hover:underline"
-                    >
-                      {manager.name}
-                    </Link>
-                  ) : (
-                    manager.name
-                  )
-                ) : (
-                  "—"
-                )
-              }
-            />
-            <Fact
-              icon={CalendarDays}
-              label="Ngày tạo"
-              value={formatDate(household.createdAt) || "—"}
-            />
-            <Fact
-              icon={UserRound}
-              label="Năm sinh chủ hộ"
-              value={birthYearOf(household) || "—"}
-            />
-          </div>
-
-          <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
-            <div className="mb-3">
-              <h2 className="text-[15px] font-semibold tracking-tight">
-                Ghi chú
-              </h2>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                Ghi chú nội bộ của hộ, lưu ngay khi gửi.
-              </p>
-            </div>
-            <PaperNoteSend
-              value={note}
-              onChange={setNote}
-              sent={noteSent}
-              onSent={setNoteSent}
-              savedHint="Ghi chú đã được lưu vào hồ sơ hộ."
-              onCommit={async (nextNote) => {
-                await api.put(`/households/${household._id}`, {
-                  ghiChu: nextNote,
-                });
-                await load();
-              }}
-            />
-          </section>
-
-          <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+            <div className="space-y-4">
+              <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
                 <h2 className="text-[15px] font-semibold tracking-tight">
-                  Người trong hộ
+                  Thông tin hộ
                 </h2>
-                <p className="mt-0.5 text-xs text-zinc-500">
-                  Chủ hộ và {members.length} thành viên ·{" "}
-                  {peopleCount(household)} nhân khẩu
-                </p>
-              </div>
-              <Button onClick={() => openMember()}>Thêm thành viên</Button>
+                <dl className="mt-3 divide-y divide-zinc-100 dark:divide-white/10">
+                  <InfoRow icon={Home} label="Khu phố" value={khuPho} />
+                  <InfoRow
+                    icon={MapPin}
+                    label="Địa chỉ"
+                    value={
+                      <button
+                        type="button"
+                        className="text-left text-[#146c3a] hover:underline"
+                        onClick={() =>
+                          openGoogleMaps({
+                            lat: household.lat,
+                            lng: household.lng,
+                            address: householdPlace(household),
+                          })
+                        }
+                      >
+                        {household.diaChi}
+                      </button>
+                    }
+                  />
+                  <InfoRow
+                    icon={Phone}
+                    label="Số điện thoại"
+                    value={
+                      household.soDienThoai ? (
+                        <a
+                          href={`tel:${household.soDienThoai}`}
+                          className="hover:underline"
+                        >
+                          {household.soDienThoai}
+                        </a>
+                      ) : (
+                        "Chưa có SĐT"
+                      )
+                    }
+                  />
+                  <InfoRow
+                    icon={Shield}
+                    label="Dân quân phụ trách"
+                    value={
+                      manager ? (
+                        user?.role === "BCH" ? (
+                          <Link
+                            href={`/dan-quan/${manager._id}`}
+                            className="text-[#146c3a] hover:underline"
+                          >
+                            {manager.name}
+                          </Link>
+                        ) : (
+                          manager.name
+                        )
+                      ) : (
+                        "—"
+                      )
+                    }
+                  />
+                  <InfoRow
+                    icon={UserRound}
+                    label="Năm sinh chủ hộ"
+                    value={birthYearOf(household) || "—"}
+                  />
+                  <InfoRow
+                    icon={CalendarDays}
+                    label="Ngày tạo"
+                    value={formatDate(household.createdAt) || "—"}
+                  />
+                </dl>
+              </section>
+
+              <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
+                <div className="mb-3">
+                  <h2 className="text-[15px] font-semibold tracking-tight">
+                    Ghi chú
+                  </h2>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    Ghi chú nội bộ của hộ, lưu ngay khi gửi.
+                  </p>
+                </div>
+                <PaperNoteSend
+                  value={note}
+                  onChange={setNote}
+                  sent={noteSent}
+                  onSent={setNoteSent}
+                  savedHint="Ghi chú đã được lưu vào hồ sơ hộ."
+                  onCommit={async (nextNote) => {
+                    await api.put(`/households/${household._id}`, {
+                      ghiChu: nextNote,
+                    });
+                    await load();
+                  }}
+                />
+              </section>
             </div>
 
-            <div className="grid gap-2.5">
-              <PersonCard
-                name={household.hoTen}
-                meta={`Chủ hộ · sinh năm ${birthYearOf(household) || "—"}`}
-                phone={household.soDienThoai}
-                highlight
-              />
-              {members.length === 0 ? (
-                <EmptyState
-                  title="Chưa có thành viên"
-                  description="Chủ hộ đã được tính vào nhân khẩu. Thêm người khác trong hộ nếu cần."
+            <section className="rounded-2xl bg-white/90 p-4 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] md:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold tracking-tight">
+                    Người trong hộ
+                  </h2>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    Chủ hộ và {members.length} thành viên ·{" "}
+                    {peopleCount(household)} nhân khẩu
+                  </p>
+                </div>
+                <Button onClick={() => openMember()}>Thêm thành viên</Button>
+              </div>
+
+              <div className="overflow-hidden rounded-2xl ring-1 ring-black/5 dark:ring-white/10">
+                <PersonRow
+                  name={household.hoTen}
+                  role="Chủ hộ"
+                  year={birthYearOf(household)}
+                  phone={household.soDienThoai}
+                  highlight
                 />
-              ) : (
-                members.map((member) => (
-                  <PersonCard
+                {members.map((member) => (
+                  <PersonRow
                     key={member._id}
                     name={member.hoTen}
-                    meta={`${member.quanHe} · sinh năm ${birthYearOf(member) || "—"}`}
+                    role={member.quanHe}
+                    year={birthYearOf(member)}
                     phone={member.soDienThoai}
                     onEdit={() => openMember(member)}
                     onDelete={() => {
@@ -400,10 +396,18 @@ export default function HoDanDetailPage() {
                       setMemberError("");
                     }}
                   />
-                ))
-              )}
-            </div>
-          </section>
+                ))}
+              </div>
+              {members.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyState
+                    title="Chưa có thành viên"
+                    description="Chủ hộ đã được tính vào nhân khẩu. Thêm người khác trong hộ nếu cần."
+                  />
+                </div>
+              ) : null}
+            </section>
+          </div>
         </>
       ) : null}
 
@@ -518,42 +522,40 @@ export default function HoDanDetailPage() {
   );
 }
 
-function Fact({
+function InfoRow({
   icon: Icon,
   label,
   value,
-  className = "",
 }: {
   icon: typeof Users;
   label: string;
   value: ReactNode;
-  className?: string;
 }) {
   return (
-    <div
-      className={`rounded-2xl bg-white/90 p-3.5 shadow-[0_0_0_1px_rgb(0_0_0/0.04)] dark:bg-white/[0.03] ${className}`}
-    >
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
-        <Icon className="h-3.5 w-3.5" />
+    <div className="grid gap-1 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-start sm:gap-4">
+      <dt className="flex items-center gap-2 text-sm text-zinc-500">
+        <Icon className="h-4 w-4 shrink-0 text-[#146c3a]" />
         {label}
-      </p>
-      <div className="mt-1.5 break-words text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+      </dt>
+      <dd className="break-words text-sm font-semibold text-zinc-800 dark:text-zinc-100">
         {value}
-      </div>
+      </dd>
     </div>
   );
 }
 
-function PersonCard({
+function PersonRow({
   name,
-  meta,
+  role,
+  year,
   phone,
   highlight,
   onEdit,
   onDelete,
 }: {
   name: string;
-  meta: string;
+  role: string;
+  year?: number | null;
   phone?: string;
   highlight?: boolean;
   onEdit?: () => void;
@@ -561,10 +563,8 @@ function PersonCard({
 }) {
   return (
     <article
-      className={`flex items-start gap-3 rounded-2xl border p-3.5 ${
-        highlight
-          ? "border-[#146c3a]/15 bg-[#e7f6ec]/70 dark:border-[#22c55e]/20 dark:bg-[#22c55e]/10"
-          : "border-black/5 bg-white dark:border-white/10 dark:bg-white/[0.04]"
+      className={`flex items-start gap-3 border-b border-zinc-100 px-3.5 py-3 last:border-b-0 dark:border-white/10 ${
+        highlight ? "bg-[#e7f6ec]/70 dark:bg-[#22c55e]/10" : "bg-white dark:bg-transparent"
       }`}
     >
       <span
@@ -577,8 +577,15 @@ function PersonCard({
         {initials(name)}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{name}</p>
-        <p className="mt-0.5 text-sm text-zinc-500">{meta}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate font-semibold">{name}</p>
+          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+            {role}
+          </span>
+        </div>
+        <p className="mt-0.5 text-sm text-zinc-500">
+          Sinh năm {year || "—"}
+        </p>
         {phone ? (
           <a
             href={`tel:${phone}`}
