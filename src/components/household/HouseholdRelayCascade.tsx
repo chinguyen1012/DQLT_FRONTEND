@@ -1,5 +1,4 @@
 import AgentRelay, { type RelayAgent } from '@/components/reactbits/AgentRelay';
-import { useEffect, useState } from 'react';
 
 const ITEM_H = 56;
 const GAP = 12;
@@ -27,30 +26,22 @@ export default function HouseholdRelayCascade({
   onMemberChange: (id: string) => void;
   width: number;
 }) {
-  const [stacked, setStacked] = useState(false);
   const houseIndex = Math.max(
     0,
     households.findIndex((item) => item.id === householdId),
   );
   const houseY = itemCenter(houseIndex, households.length);
   const memberHubY = relayHeight(members.length) / 2;
-  const offset = stacked ? 0 : Math.max(0, houseY - memberHubY);
+  const offset = Math.max(0, houseY - memberHubY);
   const joinHeight = Math.max(relayHeight(households.length), offset + relayHeight(members.length));
   const joinEnd = offset + memberHubY;
-
-  useEffect(() => {
-    const update = () => setStacked(window.innerWidth < 900);
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
 
   if (!households.length) {
     return <p className="text-sm text-zinc-500">Dân quân này chưa nắm hộ nào.</p>;
   }
 
   return (
-    <div className={`relay-cascade ${stacked ? 'relay-cascade--stack' : ''}`}>
+    <div className="relay-cascade">
       <AgentRelay
         label={militiaLabel}
         width={width}
@@ -65,28 +56,22 @@ export default function HouseholdRelayCascade({
 
       {members.length ? (
         <>
-          {stacked ? (
-            <div className="relay-cascade__join" aria-hidden="true">
-              <span />
-            </div>
-          ) : (
-            <svg
-              className="relay-cascade__join-svg"
-              viewBox={`0 0 36 ${joinHeight}`}
-              width="36"
-              height={joinHeight}
-              aria-hidden="true"
-              fill="none"
-            >
-              <path
-                d={`M0 ${houseY} C14 ${houseY} 22 ${joinEnd} 36 ${joinEnd}`}
-                stroke="#1f7a45"
-                strokeOpacity=".82"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
+          <svg
+            className="relay-cascade__join-svg"
+            viewBox={`0 0 36 ${joinHeight}`}
+            width="36"
+            height={joinHeight}
+            aria-hidden="true"
+            fill="none"
+          >
+            <path
+              d={`M0 ${houseY} C14 ${houseY} 22 ${joinEnd} 36 ${joinEnd}`}
+              stroke="#1f7a45"
+              strokeOpacity=".82"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
           <div className="relay-cascade__next" style={{ marginTop: offset }}>
             <AgentRelay
               label={householdLabel}

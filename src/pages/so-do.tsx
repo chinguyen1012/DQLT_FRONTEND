@@ -13,7 +13,7 @@ import {
 } from "@/lib/types";
 import { Home, Shield, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const COLORS = [
   "#1f7a45",
@@ -35,6 +35,8 @@ export default function OwnershipDiagramPage() {
   const [memberId, setMemberId] = useState("");
   const [transferring, setTransferring] = useState<Household | null>(null);
   const [relayWidth, setRelayWidth] = useState(356);
+  const diagramRef = useRef<HTMLDivElement>(null);
+  const skipMemberScroll = useRef(true);
 
   const load = useCallback(async () => {
     try {
@@ -62,7 +64,7 @@ export default function OwnershipDiagramPage() {
     const update = () => {
       const available =
         window.innerWidth < 900
-          ? window.innerWidth - 48
+          ? Math.min(320, Math.max(280, window.innerWidth - 78))
           : Math.min(426, (window.innerWidth - 430) / 2);
       setRelayWidth(Math.max(280, Math.round(available)));
     };
@@ -110,6 +112,22 @@ export default function OwnershipDiagramPage() {
       setMemberId(household.members[0]?._id || "");
     }
   }, [household, memberId]);
+
+  useEffect(() => {
+    if (!householdId) return;
+    if (skipMemberScroll.current) {
+      skipMemberScroll.current = false;
+      return;
+    }
+    if (window.innerWidth >= 900) return;
+    const scroller = diagramRef.current;
+    const next = scroller?.querySelector<HTMLElement>(".relay-cascade__next");
+    if (!scroller || !next) return;
+    scroller.scrollTo({
+      left: Math.max(0, next.offsetLeft - 20),
+      behavior: "smooth",
+    });
+  }, [householdId]);
 
   return (
     <div className="space-y-5">
@@ -196,7 +214,10 @@ export default function OwnershipDiagramPage() {
             ) : null}
           </div>
 
-          <div className="overflow-x-auto">
+          <div
+            ref={diagramRef}
+            className="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]"
+          >
             <HouseholdRelayCascade
               militiaLabel="Hộ dân"
               households={militia.households.map((item, index) =>

@@ -6,7 +6,7 @@
   color: var(--ar-fg);
   display: flex;
   align-items: center;
-  max-width: 100%;
+  max-width: none;
   font-size: 14px;
   letter-spacing: -0.02em;
 }
