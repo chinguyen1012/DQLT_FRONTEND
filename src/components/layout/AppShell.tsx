@@ -5,6 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { roleLabel } from "@/lib/types";
 import { motion } from "framer-motion";
 import {
+  GitBranch,
   Home,
   LayoutDashboard,
   LogOut,
@@ -20,8 +21,10 @@ import { useEffect } from "react";
 
 const NAV = [
   { href: "/", label: "Tổng quan", icon: LayoutDashboard, exact: true },
+
   { href: "/ho-dan", label: "Hộ dân", icon: Home },
   { href: "/dan-quan", label: "Dân quân", icon: Users, bchOnly: true },
+  { href: "/so-do", label: "Sơ đồ", icon: GitBranch },
   { href: "/ho-so", label: "Hồ sơ", icon: UserRound },
 ];
 

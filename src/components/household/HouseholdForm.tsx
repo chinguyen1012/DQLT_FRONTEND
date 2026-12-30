@@ -1,3 +1,4 @@
+import BirthDatePicker from '@/components/household/BirthDatePicker';
 import PaperNoteSend from '@/components/household/PaperNoteSend';
 import LocationPicker from '@/components/household/LocationPicker';
 import { Combobox } from '@/components/ui/Combobox';
@@ -5,20 +6,20 @@ import { Alert, Button, Field, inputClass, Modal } from '@/components/ui';
 import api from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { COORD_HINT, formatLatLng, openGoogleMaps, parseLatLng } from '@/lib/maps';
-import { Household, KHU_PHO, QUAN_HE, birthYearOf, isBirthYear, managerOf, matchKhuPho } from '@/lib/types';
+import { Household, KHU_PHO, QUAN_HE, birthYearOf, isBirthDate, managerOf, matchKhuPho } from '@/lib/types';
 import { MapPin } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 
 type DraftMember = {
   hoTen: string;
-  namSinh: string;
+  ngaySinh: string;
   quanHe: string;
   soDienThoai: string;
 };
 
 const emptyMember = (): DraftMember => ({
   hoTen: '',
-  namSinh: '',
+  ngaySinh: '',
   quanHe: 'Con',
   soDienThoai: '',
 });
@@ -39,7 +40,7 @@ export default function HouseholdForm({
   lockManagerId?: string;
 }) {
   const [hoTen, setHoTen] = useState('');
-  const [namSinh, setNamSinh] = useState('');
+  const [ngaySinh, setNgaySinh] = useState('');
   const [khuPho, setKhuPho] = useState('');
   const [diaChi, setDiaChi] = useState('');
   const [toaDo, setToaDo] = useState('');
@@ -58,7 +59,7 @@ export default function HouseholdForm({
     if (!open) return;
     setError('');
     setHoTen(initial?.hoTen || '');
-    setNamSinh(initial ? String(birthYearOf(initial) || '') : '');
+    setNgaySinh(initial?.ngaySinh && isBirthDate(initial.ngaySinh) ? initial.ngaySinh : '');
     setKhuPho(matchKhuPho(initial?.khuPho));
     setDiaChi(initial?.diaChi || '');
     setLat(initial?.lat ?? null);
@@ -85,7 +86,6 @@ export default function HouseholdForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const year = Number(namSinh);
     if (!hoTen.trim() || !diaChi.trim() || !soDienThoai.trim()) {
       setError('Nhập đủ tên, địa chỉ và số điện thoại');
       return;
@@ -98,8 +98,8 @@ export default function HouseholdForm({
       setError('Chọn khu phố trong danh sách');
       return;
     }
-    if (!isBirthYear(year)) {
-      setError('Năm sinh chủ hộ phải từ 1900 đến năm hiện tại');
+    if (!isBirthDate(ngaySinh) && !(initial && birthYearOf(initial))) {
+      setError('Nhập hoặc chọn ngày tháng năm sinh chủ hộ');
       return;
     }
     if (showManager && !managedBy) {
@@ -109,12 +109,15 @@ export default function HouseholdForm({
 
     const payload: Record<string, unknown> = {
       hoTen: hoTen.trim(),
-      namSinh: year,
       khuPho: khuPho.trim(),
       diaChi: diaChi.trim(),
       soDienThoai: soDienThoai.trim(),
       ghiChu: ghiChu.trim(),
     };
+    if (isBirthDate(ngaySinh)) {
+      payload.ngaySinh = ngaySinh;
+      payload.namSinh = Number(ngaySinh.slice(0, 4));
+    }
     const pinned = parseLatLng(toaDo) || (lat != null && lng != null ? { lat, lng } : null);
     if (pinned) {
       payload.lat = pinned.lat;
@@ -129,13 +132,14 @@ export default function HouseholdForm({
         .filter((member) => member.hoTen.trim())
         .map((member) => ({
           hoTen: member.hoTen.trim(),
-          namSinh: Number(member.namSinh),
+          ngaySinh: member.ngaySinh,
+          namSinh: Number(member.ngaySinh.slice(0, 4)),
           quanHe: member.quanHe,
           soDienThoai: member.soDienThoai.trim(),
         }));
-      const invalid = cleaned.find((member) => !isBirthYear(member.namSinh));
+      const invalid = cleaned.find((member) => !isBirthDate(member.ngaySinh));
       if (invalid) {
-        setError('Năm sinh thành viên phải từ 1900 đến năm hiện tại');
+        setError('Nhập hoặc chọn ngày tháng năm sinh thành viên');
         return;
       }
       payload.members = cleaned;
@@ -197,15 +201,14 @@ export default function HouseholdForm({
             <Field label="Tên chủ hộ">
               <input className={inputClass} value={hoTen} onChange={(e) => setHoTen(e.target.value)} />
             </Field>
-            <Field label="Năm sinh">
-              <input
-                className={inputClass}
-                inputMode="numeric"
-                placeholder="1990"
-                value={namSinh}
-                onChange={(e) => setNamSinh(e.target.value)}
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">Ngày sinh</p>
+              <BirthDatePicker
+                value={ngaySinh}
+                onChange={setNgaySinh}
+                hintYear={initial && !isBirthDate(initial.ngaySinh) ? birthYearOf(initial) : null}
               />
-            </Field>
+            </div>
             <Field label="Số điện thoại">
               <input className={inputClass} value={soDienThoai} onChange={(e) => setSoDienThoai(e.target.value)} />
             </Field>
@@ -367,18 +370,23 @@ export default function HouseholdForm({
               ) : (
                 <div className="space-y-2">
                   {members.map((member, index) => (
-                    <div key={index} className="grid gap-2 sm:grid-cols-[1.4fr_100px_150px_1fr_auto]">
+                    <div key={index} className="space-y-2 rounded-xl bg-white p-2 dark:bg-white/5">
                       <input className={inputClass} placeholder="Họ tên" value={member.hoTen} onChange={(e) => updateMember(index, { hoTen: e.target.value })} />
-                      <input className={inputClass} placeholder="Năm sinh" inputMode="numeric" value={member.namSinh} onChange={(e) => updateMember(index, { namSinh: e.target.value })} />
-                      <Combobox
-                        value={member.quanHe}
-                        onChange={(quanHe) => updateMember(index, { quanHe })}
-                        options={QUAN_HE.map((item) => ({ value: item, label: item }))}
+                      <BirthDatePicker
+                        value={member.ngaySinh}
+                        onChange={(ngaySinh) => updateMember(index, { ngaySinh })}
                       />
-                      <input className={inputClass} placeholder="SĐT" value={member.soDienThoai} onChange={(e) => updateMember(index, { soDienThoai: e.target.value })} />
-                      <button type="button" className="text-sm text-red-600" onClick={() => setMembers((prev) => prev.filter((_, i) => i !== index))}>
-                        Xóa
-                      </button>
+                      <div className="grid gap-2 sm:grid-cols-[150px_1fr_auto]">
+                        <Combobox
+                          value={member.quanHe}
+                          onChange={(quanHe) => updateMember(index, { quanHe })}
+                          options={QUAN_HE.map((item) => ({ value: item, label: item }))}
+                        />
+                        <input className={inputClass} placeholder="SĐT" value={member.soDienThoai} onChange={(e) => updateMember(index, { soDienThoai: e.target.value })} />
+                        <button type="button" className="text-sm text-red-600" onClick={() => setMembers((prev) => prev.filter((_, i) => i !== index))}>
+                          Xóa
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>

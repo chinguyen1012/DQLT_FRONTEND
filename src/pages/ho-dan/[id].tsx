@@ -1,4 +1,6 @@
+import BirthDatePicker from "@/components/household/BirthDatePicker";
 import HouseholdForm from "@/components/household/HouseholdForm";
+import TransferHouseholdModal from "@/components/household/TransferHouseholdModal";
 import PaperNoteSend from "@/components/household/PaperNoteSend";
 import { Combobox } from "@/components/ui/Combobox";
 import {
@@ -18,9 +20,11 @@ import {
   Member,
   MilitiaCard,
   QUAN_HE,
+  birthCaption,
   birthYearOf,
+  formatBirthDate,
   householdPlace,
-  isBirthYear,
+  isBirthDate,
   managerOf,
   matchKhuPho,
   peopleCount,
@@ -43,7 +47,7 @@ import { FormEvent, ReactNode, useCallback, useEffect, useState } from "react";
 
 const emptyMember = {
   hoTen: "",
-  namSinh: "",
+  ngaySinh: "",
   quanHe: "Con",
   soDienThoai: "",
 };
@@ -62,6 +66,7 @@ export default function HoDanDetailPage() {
   const [memberError, setMemberError] = useState("");
   const [removingMember, setRemovingMember] = useState<Member | null>(null);
   const [removingHouse, setRemovingHouse] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
   const [noteSent, setNoteSent] = useState(false);
@@ -97,7 +102,7 @@ export default function HoDanDetailPage() {
       member
         ? {
             hoTen: member.hoTen,
-            namSinh: String(birthYearOf(member) || ""),
+            ngaySinh: isBirthDate(member.ngaySinh) ? member.ngaySinh || "" : "",
             quanHe: member.quanHe,
             soDienThoai: member.soDienThoai || "",
           }
@@ -109,18 +114,18 @@ export default function HoDanDetailPage() {
 
   const saveMember = async (event: FormEvent) => {
     event.preventDefault();
-    const namSinh = Number(memberForm.namSinh);
     if (!memberForm.hoTen.trim()) {
       setMemberError("Nhập họ tên thành viên");
       return;
     }
-    if (!isBirthYear(namSinh)) {
-      setMemberError("Năm sinh phải từ 1900 đến năm hiện tại");
+    if (!isBirthDate(memberForm.ngaySinh)) {
+      setMemberError("Nhập hoặc chọn ngày tháng năm sinh");
       return;
     }
     const payload = {
       hoTen: memberForm.hoTen.trim(),
-      namSinh,
+      ngaySinh: memberForm.ngaySinh,
+      namSinh: Number(memberForm.ngaySinh.slice(0, 4)),
       quanHe: memberForm.quanHe,
       soDienThoai: memberForm.soDienThoai.trim(),
     };
@@ -195,6 +200,11 @@ export default function HoDanDetailPage() {
             <Button variant="soft" onClick={() => setEditOpen(true)}>
               Sửa hộ
             </Button>
+            {user?.role === "BCH" ? (
+              <Button variant="ghost" onClick={() => setTransferOpen(true)}>
+                Chuyển hộ
+              </Button>
+            ) : null}
             <Button variant="danger" onClick={() => setRemovingHouse(true)}>
               Xóa hộ
             </Button>
@@ -220,7 +230,7 @@ export default function HoDanDetailPage() {
                     {household.hoTen}
                   </h1>
                   <p className="mt-1 text-sm text-zinc-500">
-                    Chủ hộ · sinh năm {birthYearOf(household) || "—"} ·{" "}
+                    Chủ hộ · {birthCaption(household)} ·{" "}
                     {peopleCount(household)} nhân khẩu
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -325,8 +335,8 @@ export default function HoDanDetailPage() {
                   />
                   <InfoRow
                     icon={UserRound}
-                    label="Năm sinh chủ hộ"
-                    value={birthYearOf(household) || "—"}
+                    label="Ngày sinh chủ hộ"
+                    value={formatBirthDate(household) || "—"}
                   />
                   <InfoRow
                     icon={CalendarDays}
@@ -379,7 +389,8 @@ export default function HoDanDetailPage() {
                 <PersonRow
                   name={household.hoTen}
                   role="Chủ hộ"
-                  year={birthYearOf(household)}
+                  birth={formatBirthDate(household)}
+                  fullDate={isBirthDate(household.ngaySinh)}
                   phone={household.soDienThoai}
                   highlight
                 />
@@ -388,7 +399,8 @@ export default function HoDanDetailPage() {
                     key={member._id}
                     name={member.hoTen}
                     role={member.quanHe}
-                    year={birthYearOf(member)}
+                    birth={formatBirthDate(member)}
+                    fullDate={isBirthDate(member.ngaySinh)}
                     phone={member.soDienThoai}
                     onEdit={() => openMember(member)}
                     onDelete={() => {
@@ -419,6 +431,14 @@ export default function HoDanDetailPage() {
         onSaved={load}
       />
 
+      <TransferHouseholdModal
+        open={transferOpen}
+        household={household}
+        managers={managers}
+        onClose={() => setTransferOpen(false)}
+        onSaved={load}
+      />
+
       <Modal
         open={memberOpen}
         title={editingMember ? "Sửa thành viên" : "Thêm thành viên"}
@@ -435,28 +455,29 @@ export default function HoDanDetailPage() {
               }
             />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Năm sinh">
-              <input
-                className={inputClass}
-                inputMode="numeric"
-                placeholder="1990"
-                value={memberForm.namSinh}
-                onChange={(e) =>
-                  setMemberForm({ ...memberForm, namSinh: e.target.value })
-                }
-              />
-            </Field>
-            <div>
-              <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                Quan hệ với chủ hộ
-              </p>
-              <Combobox
-                value={memberForm.quanHe}
-                onChange={(quanHe) => setMemberForm({ ...memberForm, quanHe })}
-                options={QUAN_HE.map((item) => ({ value: item, label: item }))}
-              />
-            </div>
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              Ngày sinh
+            </p>
+            <BirthDatePicker
+              value={memberForm.ngaySinh}
+              onChange={(ngaySinh) => setMemberForm({ ...memberForm, ngaySinh })}
+              hintYear={
+                editingMember && !isBirthDate(editingMember.ngaySinh)
+                  ? birthYearOf(editingMember)
+                  : null
+              }
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-200">
+              Quan hệ với chủ hộ
+            </p>
+            <Combobox
+              value={memberForm.quanHe}
+              onChange={(quanHe) => setMemberForm({ ...memberForm, quanHe })}
+              options={QUAN_HE.map((item) => ({ value: item, label: item }))}
+            />
           </div>
           <Field label="Số điện thoại">
             <input
@@ -547,7 +568,8 @@ function InfoRow({
 function PersonRow({
   name,
   role,
-  year,
+  birth,
+  fullDate,
   phone,
   highlight,
   onEdit,
@@ -555,7 +577,8 @@ function PersonRow({
 }: {
   name: string;
   role: string;
-  year?: number | null;
+  birth?: string;
+  fullDate?: boolean;
   phone?: string;
   highlight?: boolean;
   onEdit?: () => void;
@@ -584,7 +607,7 @@ function PersonRow({
           </span>
         </div>
         <p className="mt-0.5 text-sm text-zinc-500">
-          Sinh năm {year || "—"}
+          {fullDate ? `Sinh ngày ${birth || "—"}` : `Sinh năm ${birth || "—"}`}
         </p>
         {phone ? (
           <a

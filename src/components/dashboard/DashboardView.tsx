@@ -11,7 +11,7 @@ import { AnimatedNumber, Skeleton } from '@/components/motion/MotionBits';
 import { EmptyState } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatDate } from '@/lib/format';
-import { Household, MilitiaCard, birthYearOf, householdPlace, managerOf, peopleCount } from '@/lib/types';
+import { Household, MilitiaCard, birthCaption, householdPlace, managerOf, peopleCount } from '@/lib/types';
 import {
   Home,
   MapPin,
@@ -182,7 +182,7 @@ export default function DashboardView({
                 { label: 'Đã ghim vị trí', value: data?.withLocation ?? 0, total: data?.hoDan ?? 0 },
                 { label: 'Có ghi chú', value: data?.withNote ?? 0, total: data?.hoDan ?? 0 },
                 { label: 'Có khu phố', value: data?.withKhuPho ?? 0, total: data?.hoDan ?? 0 },
-                { label: 'Có năm sinh chủ hộ', value: data?.withBirthYear ?? 0, total: data?.hoDan ?? 0 },
+                { label: 'Có ngày sinh chủ hộ', value: data?.withBirthYear ?? 0, total: data?.hoDan ?? 0 },
               ]}
             />
           )}
@@ -190,7 +190,7 @@ export default function DashboardView({
         <DashCard title="Phễu hồ sơ" description="Từ hộ dân đến số điện thoại, khu phố và vị trí ghim.">
           {loading ? <Skeleton className="h-48" /> : <FunnelList items={data?.funnel || []} />}
         </DashCard>
-        <DashCard title="Nhóm tuổi" description="Tính từ năm sinh của chủ hộ và thành viên.">
+        <DashCard title="Nhóm tuổi" description="Tính từ ngày sinh của chủ hộ và thành viên.">
           {loading ? <Skeleton className="h-48" /> : <ShareBars items={data?.byAge || []} />}
         </DashCard>
       </div>
@@ -292,7 +292,7 @@ export default function DashboardView({
                         <Link href={`/ho-dan/${item._id}`} className="font-semibold hover:underline">
                           {item.hoTen}
                         </Link>
-                        <p className="text-xs text-zinc-500">Sinh năm {birthYearOf(item) || '—'}</p>
+                        <p className="text-xs text-zinc-500">{birthCaption(item)}</p>
                       </td>
                       <td className="px-3 py-3 text-zinc-500">{householdPlace(item)}</td>
                       <td className="px-3 py-3 tabular-nums">{peopleCount(item)}</td>

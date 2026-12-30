@@ -1,4 +1,5 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
+import TransferHouseholdModal from '@/components/household/TransferHouseholdModal';
 import { Combobox } from '@/components/ui/Combobox';
 import { PageSizeSelect, type PageSize } from '@/components/ui/PageSizeSelect';
 import { Alert, Button, EmptyState, Modal, PageHeader, inputClass } from '@/components/ui';
@@ -11,13 +12,13 @@ import {
   HouseholdList,
   KHU_PHO,
   MilitiaCard,
-  birthYearOf,
+  formatBirthDate,
   householdPlace,
   managerOf,
   matchKhuPho,
   peopleCount,
 } from '@/lib/types';
-import { Eye, Pencil, Search, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Eye, Pencil, Search, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 
@@ -35,6 +36,7 @@ export default function HoDanPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Household | null>(null);
   const [removing, setRemoving] = useState<Household | null>(null);
+  const [transferring, setTransferring] = useState<Household | null>(null);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -177,11 +179,11 @@ export default function HoDanPage() {
 
       {data && data.items.length > 0 ? (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-black/5">
-          <table className="min-w-[860px] w-full text-left text-sm">
+          <table className="min-w-[920px] w-full text-left text-sm">
             <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Chủ hộ</th>
-                <th className="px-4 py-3 font-semibold">Năm sinh</th>
+                <th className="px-4 py-3 font-semibold">Ngày sinh</th>
                 <th className="px-4 py-3 font-semibold">Khu phố</th>
                 <th className="px-4 py-3 font-semibold">Địa chỉ</th>
                 <th className="px-4 py-3 font-semibold">SĐT</th>
@@ -200,7 +202,7 @@ export default function HoDanPage() {
                         {item.hoTen}
                       </Link>
                     </td>
-                    <td className="px-4 py-3">{birthYearOf(item) || '—'}</td>
+                    <td className="px-4 py-3">{formatBirthDate(item) || '—'}</td>
                     <td className="px-4 py-3">{matchKhuPho(item.khuPho) || item.khuPho || '—'}</td>
                     <td className="px-4 py-3">
                       <button
@@ -241,6 +243,17 @@ export default function HoDanPage() {
                         >
                           <Eye className="h-4 w-4" />
                         </Link>
+                        {isBch ? (
+                          <button
+                            type="button"
+                            className="rounded-lg p-2 text-zinc-500 hover:bg-[#e7f6ec] hover:text-[#146c3a]"
+                            onClick={() => setTransferring(item)}
+                            aria-label="Chuyển hộ"
+                            title="Chuyển hộ"
+                          >
+                            <ArrowRightLeft className="h-4 w-4" />
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-100"
@@ -305,6 +318,14 @@ export default function HoDanPage() {
         initial={editing}
         managers={isBch ? managers : undefined}
         onClose={() => setOpen(false)}
+        onSaved={load}
+      />
+
+      <TransferHouseholdModal
+        open={Boolean(transferring)}
+        household={transferring}
+        managers={managers}
+        onClose={() => setTransferring(null)}
         onSaved={load}
       />
 

@@ -1,4 +1,5 @@
 import HouseholdForm from '@/components/household/HouseholdForm';
+import TransferHouseholdModal from '@/components/household/TransferHouseholdModal';
 import { Button, EmptyState, inputClass } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
@@ -8,7 +9,8 @@ import {
   Household,
   HouseholdList,
   MilitiaCard,
-  birthYearOf,
+  birthCaption,
+  formatBirthDate,
   householdPlace,
   peopleCount,
 } from '@/lib/types';
@@ -27,6 +29,8 @@ export default function DanQuanDetailPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
+  const [managers, setManagers] = useState<MilitiaCard[]>([]);
+  const [transferring, setTransferring] = useState<Household | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -54,6 +58,11 @@ export default function DanQuanDetailPage() {
     }
     load();
   }, [user, router, load]);
+
+  useEffect(() => {
+    if (user?.role !== 'BCH') return;
+    api.get<MilitiaCard[]>('/users').then((res) => setManagers(res.data)).catch(() => {});
+  }, [user]);
 
   const filtered = useMemo(() => {
     const q = fold(keyword);
@@ -170,7 +179,12 @@ export default function DanQuanDetailPage() {
               </div>
               <div className="grid gap-3">
                 {group.items.map((item) => (
-                  <HouseholdHoldCard key={item._id} item={item} managerName={profile?.name || ''} />
+                  <HouseholdHoldCard
+                    key={item._id}
+                    item={item}
+                    managerName={profile?.name || ''}
+                    onTransfer={() => setTransferring(item)}
+                  />
                 ))}
               </div>
             </div>
@@ -184,11 +198,27 @@ export default function DanQuanDetailPage() {
         onSaved={load}
         lockManagerId={id}
       />
+
+      <TransferHouseholdModal
+        open={Boolean(transferring)}
+        household={transferring}
+        managers={managers}
+        onClose={() => setTransferring(null)}
+        onSaved={load}
+      />
     </div>
   );
 }
 
-function HouseholdHoldCard({ item, managerName }: { item: Household; managerName: string }) {
+function HouseholdHoldCard({
+  item,
+  managerName,
+  onTransfer,
+}: {
+  item: Household;
+  managerName: string;
+  onTransfer: () => void;
+}) {
   const members = item.members || [];
   return (
     <article className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-white/[0.04]">
@@ -198,7 +228,7 @@ function HouseholdHoldCard({ item, managerName }: { item: Household; managerName
             {item.hoTen}
           </Link>
           <p className="mt-1 text-sm text-zinc-500">
-            Chủ hộ · sinh năm {birthYearOf(item) || '—'} · {peopleCount(item)} nhân khẩu
+            Chủ hộ · {birthCaption(item)} · {peopleCount(item)} nhân khẩu
           </p>
         </div>
         <span className="rounded-full bg-[#e7f6ec] px-2.5 py-1 text-xs font-semibold text-[#146c3a]">
@@ -228,7 +258,7 @@ function HouseholdHoldCard({ item, managerName }: { item: Household; managerName
         <ul className="space-y-1 text-sm">
           <li>
             <span className="font-medium">{item.hoTen}</span>
-            <span className="text-zinc-500"> · Chủ hộ · {birthYearOf(item) || '—'}</span>
+            <span className="text-zinc-500"> · Chủ hộ · {formatBirthDate(item) || '—'}</span>
           </li>
           {members.length === 0 ? (
             <li className="text-zinc-500">Chưa có thành viên khác trong hộ.</li>
@@ -238,7 +268,7 @@ function HouseholdHoldCard({ item, managerName }: { item: Household; managerName
                 <span className="font-medium">{member.hoTen}</span>
                 <span className="text-zinc-500">
                   {' '}
-                  · {member.quanHe} · {birthYearOf(member) || '—'}
+                  · {member.quanHe} · {formatBirthDate(member) || '—'}
                   {member.soDienThoai ? ` · ${member.soDienThoai}` : ''}
                 </span>
               </li>
@@ -271,6 +301,9 @@ function HouseholdHoldCard({ item, managerName }: { item: Household; managerName
           }
         >
           Mở bản đồ
+        </button>
+        <button type="button" className="font-semibold text-[#146c3a] hover:underline" onClick={onTransfer}>
+          Chuyển hộ
         </button>
         <Link href={`/ho-dan/${item._id}`} className="font-semibold text-[#146c3a] hover:underline">
           Xem hộ
