@@ -198,13 +198,13 @@ export default function OwnershipDiagramPage() {
 
           <div className="overflow-x-auto">
             <HouseholdRelayCascade
-              militiaLabel="Dân quân"
+              militiaLabel="Hộ dân"
               households={militia.households.map((item, index) =>
                 householdAgent(item, index),
               )}
               householdId={household?._id}
               onHouseholdChange={setHouseholdId}
-              householdLabel="Hộ dân"
+              householdLabel="Thành viên"
               members={(household?.members || []).map((item, index) => ({
                 id: item._id,
                 name: item.hoTen,

@@ -25,13 +25,15 @@
 .agent-relay__label {
   position: absolute;
   top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
-  max-width: 100%;
+  width: max-content;
+  max-width: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
   color: var(--ar-mute);
 }
 .agent-relay__wires {
