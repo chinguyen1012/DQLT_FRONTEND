@@ -19,6 +19,10 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   document.documentElement.style.colorScheme = theme;
+  const color = theme === 'dark' ? '#07110c' : '#e7eee9';
+  document.querySelectorAll('meta[name="theme-color"]').forEach((node) => {
+    node.setAttribute('content', color);
+  });
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

@@ -16,7 +16,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <Head>
           <title>DQLT — Dân quân quản lý hộ dân</title>
           <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-          <meta name="theme-color" content="#0e1813" />
+          <meta name="theme-color" content="#e7eee9" />
           <meta name="mobile-web-app-capable" content="yes" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
           <meta name="apple-mobile-web-app-title" content="DQLT" />

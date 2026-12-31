@@ -239,7 +239,7 @@ export default function DanQuanPage() {
                   <td className="px-4 py-3">{item.householdCount}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-semibold ${item.active ? "bg-[#e7f6ec] text-[#146c3a]" : "bg-red-50 text-red-600"}`}
+                      className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${item.active ? "bg-[#e7f6ec] text-[#146c3a]" : "bg-red-50 text-red-600"}`}
                     >
                       {item.active ? "Đang hoạt động" : "Đã khóa"}
                     </span>

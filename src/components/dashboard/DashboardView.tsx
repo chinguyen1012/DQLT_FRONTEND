@@ -243,7 +243,7 @@ export default function DashboardView({
                       <td className="px-3 py-3 tabular-nums">{item.householdCount}</td>
                       <td className="px-3 py-3 tabular-nums">{item.householdCount + item.memberCount}</td>
                       <td className="px-3 py-3">
-                        <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${item.active ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
+                        <span className={`inline-flex shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ${item.active ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>
                           {item.active ? 'Hoạt động' : 'Đã khóa'}
                         </span>
                       </td>

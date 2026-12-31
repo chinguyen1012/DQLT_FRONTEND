@@ -112,11 +112,13 @@ export default function DanQuanDetailPage() {
                 <Shield className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-lg font-semibold">{profile.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="min-w-0 truncate text-lg font-semibold">{profile.name}</p>
+                  <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${profile.active ? 'bg-[#e7f6ec] text-[#146c3a]' : 'bg-red-50 text-red-600'}`}>
+                    {profile.active ? 'Đang hoạt động' : 'Đã khóa'}
+                  </span>
+                </div>
                 <p className="text-sm text-zinc-500">@{profile.username}</p>
-                <p className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${profile.active ? 'bg-[#e7f6ec] text-[#146c3a]' : 'bg-red-50 text-red-600'}`}>
-                  {profile.active ? 'Đang hoạt động' : 'Đã khóa'}
-                </p>
               </div>
             </div>
             <div className="grid min-w-[240px] flex-1 gap-2 text-sm sm:grid-cols-2">

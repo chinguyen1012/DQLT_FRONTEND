@@ -4,10 +4,11 @@ export default function Document() {
   return (
     <Html lang="vi">
       <Head>
+        <meta name="theme-color" content="#e7eee9" />
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('dqlt-theme')==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}}catch(e){}",
+              "try{var dark=localStorage.getItem('dqlt-theme')==='dark';if(dark){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark'}var meta=document.querySelector('meta[name=\"theme-color\"]');if(meta)meta.setAttribute('content',dark?'#07110c':'#e7eee9')}catch(e){}",
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +20,6 @@ export default function Document() {
         <link rel="icon" href="/favicon.svg" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <meta name="theme-color" content="#0e1813" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Head>
       <body>

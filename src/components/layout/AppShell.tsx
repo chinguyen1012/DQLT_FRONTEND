@@ -63,7 +63,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[#e7eee9] text-[#14201a] dark:bg-[#07110c] dark:text-[#e8f3ec]">
-      <div className="mesh-layer pointer-events-none fixed inset-[-8%] bg-[radial-gradient(circle_at_12%_8%,rgba(74,222,128,0.22),transparent_32%),radial-gradient(circle_at_88%_0%,rgba(20,83,45,0.18),transparent_28%),radial-gradient(circle_at_70%_90%,rgba(16,185,129,0.12),transparent_30%)] dark:bg-[radial-gradient(circle_at_12%_8%,rgba(34,197,94,0.16),transparent_34%),radial-gradient(circle_at_90%_10%,rgba(6,78,59,0.45),transparent_30%)]" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="mesh-layer absolute inset-[-8%] bg-[radial-gradient(circle_at_12%_8%,rgba(74,222,128,0.22),transparent_32%),radial-gradient(circle_at_88%_0%,rgba(20,83,45,0.18),transparent_28%),radial-gradient(circle_at_70%_90%,rgba(16,185,129,0.12),transparent_30%)] dark:bg-[radial-gradient(circle_at_12%_8%,rgba(34,197,94,0.16),transparent_34%),radial-gradient(circle_at_90%_10%,rgba(6,78,59,0.45),transparent_30%)]" />
+      </div>
       <CursorSpotlight />
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-white/10 bg-[#0e1813]/80 text-zinc-200 backdrop-blur-xl md:flex">
@@ -165,15 +167,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
-        <main className="px-4 py-5 pb-28 md:px-8 md:pb-10">
+        <main className="px-4 py-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pb-10">
           <PageFade id={router.pathname}>{children}</PageFade>
         </main>
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-black/5 bg-white/80 px-2 py-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#0e1813]/85 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-black/5 bg-white/80 px-2 pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-[#0e1813]/85 md:hidden"
         style={{
           gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
+          paddingBottom: "max(0.85rem, env(safe-area-inset-bottom))",
         }}
       >
         {items.map((item) => {
